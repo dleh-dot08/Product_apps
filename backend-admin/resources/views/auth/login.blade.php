@@ -3,180 +3,276 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - AQPA Indonesia Dashboard</title>
-    <!-- Tailwind CSS -->
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <!-- Font Inter / Sans -->
+    <title>Login - AQPA Indonesia</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        
-        /* Premium Micro-animations */
-        .glass-panel {
-            background: rgba(19, 35, 58, 0.6);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
-        
-        .animate-float {
-            animation: float 6s ease-in-out infinite;
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            background-color: #f1f5f9;
+            background-image: url('{{ asset('images/login-bg.jpg') }}');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            position: relative;
+            overflow-x: hidden;
         }
-        
-        @keyframes float {
-            0% { transform: translateY(0px); }
-            50% { transform: translateY(-10px); }
-            100% { transform: translateY(0px); }
+        @media (min-width: 768px) {
+            body {
+                justify-content: flex-end;
+                padding-right: 7%;
+            }
         }
-        
-        .input-glow:focus-within {
-            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        .bg-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.12) 55%, rgba(255,255,255,0.45) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+        .login-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .login-card {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-radius: 32px;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            padding: 52px 44px;
+        }
+        .brand-header {
+            text-align: center;
+            margin-bottom: 34px;
+        }
+        .brand-logo {
+            height: 56px;
+            width: auto;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 14px auto;
+        }
+        .brand-subtitle {
+            font-size: 15px;
+            color: #475569;
+            font-weight: 500;
+            letter-spacing: -0.01em;
+        }
+        .brand-divider {
+            width: 48px;
+            height: 2px;
+            background: #0891b2;
+            margin: 14px auto 0 auto;
+            border-radius: 999px;
+        }
+        .error-box {
+            margin-bottom: 20px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            font-size: 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .form-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .input-icon {
+            position: absolute;
+            left: 16px;
+            color: #94a3b8;
+            font-size: 14px;
+            pointer-events: none;
+        }
+        .form-input {
+            width: 100%;
+            padding: 16px 48px 16px 48px;
+            background: rgba(248, 250, 252, 0.95);
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            font-size: 15px;
+            color: #1e293b;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        .form-input::placeholder {
+            color: #94a3b8;
+        }
+        .form-input:focus {
+            background: #ffffff;
+            border-color: #0891b2;
+            box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.15);
+        }
+        .toggle-pw {
+            position: absolute;
+            right: 16px;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 4px;
+        }
+        .toggle-pw:hover {
+            color: #475569;
+        }
+        .form-options {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 4px 4px 22px 4px;
+        }
+        .remember-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #475569;
+            font-weight: 500;
+            cursor: pointer;
+            user-select: none;
+        }
+        .remember-label input {
+            width: 16px;
+            height: 16px;
+            accent-color: #0891b2;
+            cursor: pointer;
+        }
+        .forgot-link {
+            font-size: 12px;
+            font-weight: 500;
+            color: #0891b2;
+            text-decoration: none;
+        }
+        .forgot-link:hover {
+            color: #0e7490;
+            text-decoration: underline;
+        }
+        .btn-submit {
+            width: 100%;
+            padding: 16px 28px;
+            border-radius: 999px;
+            border: none;
+            background: linear-gradient(90deg, #06b6d4 0%, #0891b2 100%);
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 10px 25px rgba(8, 145, 178, 0.3);
+            transition: transform 0.15s ease, filter 0.2s ease;
+        }
+        .btn-submit:hover {
+            filter: brightness(0.95);
+        }
+        .btn-submit:active {
+            transform: scale(0.98);
+        }
+        .btn-submit i {
+            position: absolute;
+            right: 24px;
+            font-size: 13px;
+        }
+        .copyright {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #334155;
+            font-weight: 500;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
         }
     </style>
 </head>
-<body class="bg-[#0b1320] min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+<body>
+    <div class="bg-overlay"></div>
 
-    <!-- Premium Background Effects -->
-    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1a365d] via-[#0b1320] to-[#05080e] -z-10"></div>
-    <div class="absolute -right-40 -top-40 w-[800px] h-[800px] bg-blue-600/10 rounded-full blur-[100px] pointer-events-none animate-float"></div>
-    <div class="absolute -left-40 -bottom-40 w-[600px] h-[600px] bg-indigo-600/10 rounded-full blur-[80px] pointer-events-none animate-float" style="animation-delay: -3s;"></div>
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="brand-header">
+                <img src="{{ asset('logo/aqpa-indonesia-logo.png') }}" alt="AQPA Logo" class="brand-logo">
+                <p class="brand-subtitle">Sistem Operasional Perjalanan &amp; Distribusi</p>
+                <div class="brand-divider"></div>
+            </div>
 
-    <!-- Main Card Container (Glassmorphism) -->
-    <div class="w-full max-w-4xl glass-panel rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row relative z-10 transition-all duration-500 hover:shadow-[0_0_40px_rgba(59,130,246,0.15)]">
-
-        <!-- Left Section (Branding & Info) -->
-        <div class="w-full md:w-1/2 p-10 md:p-12 flex flex-col justify-between bg-gradient-to-br from-[#1b3459]/80 via-[#10233d]/80 to-[#0d1a2d]/80 relative overflow-hidden">
-            
-            <!-- Background Decorative Elements -->
-            <div class="absolute -bottom-24 -right-24 w-96 h-96 rounded-full border border-blue-400/10 pointer-events-none"></div>
-            <div class="absolute -bottom-10 -right-10 w-72 h-72 rounded-full border border-blue-300/10 pointer-events-none"></div>
-
-            <!-- Top Logo Card -->
-            <div class="z-10 mb-8 transform transition hover:scale-105 duration-300">
-                <div class="bg-white px-4 py-2 rounded-xl border border-white/20 inline-flex items-center shadow-xl">
-                    <img src="{{ asset('logo/aqpa-indonesia-logo.png') }}" alt="AQPA Logo" class="h-10 w-auto object-contain">
+            @if ($errors->any())
+                <div class="error-box">
+                    <i class="fa-solid fa-circle-exclamation" style="margin-top: 2px;"></i>
+                    <div>
+                        @foreach ($errors->all() as $error)
+                            <p>{{ $error }}</p>
+                        @endforeach
+                    </div>
                 </div>
-            </div>
+            @endif
 
-            <!-- Middle Text Content -->
-            <div class="z-10 my-auto">
-                <p class="text-xs font-semibold text-blue-400 tracking-widest uppercase mb-3 flex items-center gap-2">
-                    <span class="w-8 h-[1px] bg-blue-400"></span>
-                    Integrated Monitoring
-                </p>
-                <h1 class="text-3xl md:text-5xl font-bold text-white leading-tight mb-5 drop-shadow-lg">
-                    AQPA<br>Dashboard
-                </h1>
-                <p class="text-slate-300 text-sm leading-relaxed max-w-sm font-light">
-                    Sistem monitoring terpadu untuk mengelola proses packaging, pengiriman, dan operasional dalam satu platform yang efisien.
-                </p>
-            </div>
+            <form action="{{ route('login') }}" method="POST">
+                @csrf
 
-            <!-- Bottom Badges -->
-            <div class="z-10 mt-10 flex flex-wrap gap-3">
-                <span class="px-4 py-1.5 bg-white/5 border border-white/10 text-slate-200 text-xs font-medium rounded-full backdrop-blur-md hover:bg-white/10 transition-colors cursor-default">
-                    <i class="fa-solid fa-box mr-1.5 text-blue-400"></i> Packaging
-                </span>
-                <span class="px-4 py-1.5 bg-white/5 border border-white/10 text-slate-200 text-xs font-medium rounded-full backdrop-blur-md hover:bg-white/10 transition-colors cursor-default">
-                    <i class="fa-solid fa-truck-fast mr-1.5 text-indigo-400"></i> Delivery
-                </span>
-                <span class="px-4 py-1.5 bg-white/5 border border-white/10 text-slate-200 text-xs font-medium rounded-full backdrop-blur-md hover:bg-white/10 transition-colors cursor-default">
-                    <i class="fa-solid fa-gears mr-1.5 text-cyan-400"></i> Operations
-                </span>
-            </div>
-        </div>
-
-        <!-- Right Section (Login Form) -->
-        <div class="w-full md:w-1/2 bg-white/5 backdrop-blur-xl p-10 md:p-12 flex flex-col justify-center relative">
-            
-            <div class="w-full max-w-sm mx-auto">
-                <!-- Form Title -->
-                <div class="mb-8">
-                    <h2 class="text-2xl font-bold text-white mb-2">Masuk Dashboard</h2>
-                    <p class="text-sm text-slate-400 font-light">Selamat datang kembali! Silakan masuk ke akun Anda.</p>
+                <div class="form-group">
+                    <span class="input-icon"><i class="fa-regular fa-user"></i></span>
+                    <input type="email" name="email" value="{{ old('email') }}" placeholder="Email / Username" required autofocus class="form-input">
                 </div>
 
-                <!-- Error Messages -->
-                @if ($errors->any())
-                    <div class="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm flex items-start gap-3 backdrop-blur-sm">
-                        <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
-                        <div>
-                            @foreach ($errors->all() as $error)
-                                <p>{{ $error }}</p>
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
-
-                <!-- Form Inputs -->
-                <form action="{{ route('login') }}" method="POST" class="space-y-5">
-                    @csrf
-
-                    <!-- Email Field -->
-                    <div class="space-y-1.5">
-                        <label class="text-xs font-medium text-slate-300 ml-1">Alamat Email</label>
-                        <div class="relative flex items-center input-glow rounded-xl transition-all">
-                            <span class="absolute left-4 text-slate-400 text-sm">
-                                <i class="fa-regular fa-envelope"></i>
-                            </span>
-                            <input type="email" name="email" value="{{ old('email') }}" placeholder="Alamat Email" required autofocus
-                                class="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:bg-white/10 focus:border-blue-500 focus:outline-none transition-all">
-                        </div>
-                    </div>
-
-                    <!-- Password Field -->
-                    <div class="space-y-1.5">
-                        <div class="flex justify-between items-center ml-1">
-                            <label class="text-xs font-medium text-slate-300">Password</label>
-                            @if (Route::has('password.request'))
-                                <a href="{{ route('password.request') }}" class="text-xs text-blue-400 hover:text-blue-300 transition-colors">Lupa sandi?</a>
-                            @endif
-                        </div>
-                        <div class="relative flex items-center input-glow rounded-xl transition-all">
-                            <span class="absolute left-4 text-slate-400 text-sm">
-                                <i class="fa-solid fa-lock"></i>
-                            </span>
-                            <input type="password" id="password" name="password" placeholder="••••••••" required
-                                class="w-full pl-11 pr-10 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:bg-white/10 focus:border-blue-500 focus:outline-none transition-all">
-                            <button type="button" onclick="togglePassword()" class="absolute right-4 text-slate-400 hover:text-white text-sm focus:outline-none transition-colors">
-                                <i class="fa-regular fa-eye-slash" id="eye-icon"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Remember Me -->
-                    <div class="flex items-center mt-2 ml-1">
-                        <input id="remember_me" type="checkbox" name="remember" class="w-4 h-4 rounded border-slate-600 bg-slate-700 text-blue-500 focus:ring-blue-500 focus:ring-offset-slate-800">
-                        <label for="remember_me" class="ml-2 text-xs text-slate-400">Ingat saya di perangkat ini</label>
-                    </div>
-
-                    <!-- Submit Button -->
-                    <button type="submit" 
-                        class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-sm py-3 rounded-xl transition-all shadow-[0_0_20px_rgba(59,130,246,0.3)] hover:shadow-[0_0_25px_rgba(59,130,246,0.5)] active:scale-[0.98] mt-6 flex justify-center items-center gap-2">
-                        Masuk ke Dashboard
-                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                <div class="form-group">
+                    <span class="input-icon"><i class="fa-solid fa-lock"></i></span>
+                    <input type="password" id="password" name="password" placeholder="Password" required class="form-input">
+                    <button type="button" onclick="togglePassword()" aria-label="Tampilkan password" class="toggle-pw">
+                        <i class="fa-regular fa-eye-slash" id="eye-icon"></i>
                     </button>
-                </form>
-            </div>
+                </div>
 
-            <!-- Footer Copyright -->
-            <div class="text-center absolute bottom-6 left-0 w-full">
-                <p class="text-[10px] text-slate-500">
-                    &copy; 2026 AQPA Indonesia Monitoring System
-                </p>
-            </div>
+                <div class="form-options">
+                    <label for="remember_me" class="remember-label">
+                        <input id="remember_me" type="checkbox" name="remember">
+                        <span>Ingat saya</span>
+                    </label>
+
+                    @if (Route::has('password.request'))
+                        <a href="{{ route('password.request') }}" class="forgot-link">Lupa password?</a>
+                    @endif
+                </div>
+
+                <button type="submit" class="btn-submit">
+                    <span>Masuk</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
         </div>
 
+        <p class="copyright">&copy; 2026 AQPA. All rights reserved.</p>
     </div>
 
-    <!-- Toggle Password Visibility Script -->
     <script>
         function togglePassword() {
             const passwordInput = document.getElementById('password');
             const eyeIcon = document.getElementById('eye-icon');
-            
+
             if (passwordInput.type === 'password') {
                 passwordInput.type = 'text';
                 eyeIcon.classList.remove('fa-eye-slash');

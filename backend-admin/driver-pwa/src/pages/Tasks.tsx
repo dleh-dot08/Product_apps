@@ -1,21 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Search, 
-  Filter, 
-  X, 
-  Clock, 
-  MapPin, 
-  Truck, 
-  ChevronRight, 
-  Calendar, 
-  Loader2, 
-  CheckCircle2, 
-  AlertCircle,
-  Package
-} from 'lucide-react';
+import { Search, Filter, X, Truck, ArrowRight, Loader2, AlertCircle, Package, ClipboardList, Sun, Moon, FileText, RefreshCw, MapPin, List, LayoutGrid, Calendar } from 'lucide-react';
 import api from '../services/api';
 import { BottomNav } from '../components/BottomNav';
+import './DriverTasks.css';
 
 interface DriverTask {
   id: number | string;
@@ -33,244 +21,87 @@ interface DriverTask {
   quantity?: number | string | null;
   unit?: string | null;
 }
+const THEME_KEY = 'aqpa_driver_dashboard_theme';
+const TABS = [{id:'all',label:'Semua'}, {id:'assigned',label:'Menunggu'}, {id:'on_route',label:'Berjalan'}, {id:'delivered',label:'Selesai'}, {id:'pending',label:'Tertunda'}];
+const TYPES = [{id:'all',label:'Semua Tipe'}, {id:'delivery',label:'Distribusi'}, {id:'pickup',label:'Pickup'}];
+const readTheme = () => { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } };
+function statusInfo(value?: string) {
+  switch (value?.toLowerCase()) {
+    case 'assigned': return {label:'Menunggu', tone:'amber', group:'assigned'};
+    case 'on_route': return {label:'Berjalan', tone:'blue', group:'on_route'};
+    case 'arrived': return {label:'Tiba di lokasi', tone:'teal', group:'on_route'};
+    case 'delivered': case 'completed': return {label:'Selesai', tone:'green', group:'delivered'};
+    case 'pending': return {label:'Tertunda', tone:'amber', group:'pending'};
+    case 'failed': case 'terkendala': return {label:'Terkendala', tone:'red', group:'other'};
+    case 'cancelled': return {label:'Dibatalkan', tone:'red', group:'other'};
+    default: return {label:value || 'Belum diketahui', tone:'neutral', group:'other'};
+  }
+}
+const shortRef = (value:string) => value.replace(/^(TRP-)?([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, (_, prefix, first) => `${prefix || ''}${first}…`);
 
 export const TasksPage: React.FC = () => {
   const navigate = useNavigate();
-  const [tasks, setTasks] = useState<DriverTask[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
-  const [filterType, setFilterType] = useState('all');
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-
-  const TABS = [
-    { id: 'all', label: 'Semua' },
-    { id: 'assigned', label: 'Menunggu' },
-    { id: 'on_route', label: 'Berjalan' },
-    { id: 'delivered', label: 'Selesai' },
-    { id: 'pending', label: 'Tertunda' },
-  ];
-
-  const fetchTasks = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api.get('/pickup', {
-        params: {
-          search,
-          status: status === 'all' ? '' : status,
-          type: filterType === 'all' ? '' : filterType,
-        },
-      });
-
-      if (res.data?.status === 'success') {
-        setTasks(res.data.data || []);
-      }
-    } catch (err) {
-      console.error('Failed to fetch tasks', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [search, status, filterType]);
-
+  const [theme,setTheme] = useState<'light'|'dark'>(readTheme);
+  const [tasks,setTasks] = useState<DriverTask[]>([]);
+  const [overview,setOverview] = useState<DriverTask[] | null>(null);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState('');
+  const [search,setSearch] = useState('');
+  const [status,setStatus] = useState('all');
+  const [filterType,setFilterType] = useState('all');
+  const [isFilterOpen,setIsFilterOpen] = useState(false);
+  const [reload,setReload] = useState(0);
+  const [view,setView] = useState<'compact'|'card'>(()=>{try{return localStorage.getItem('aqpa_trip_view')==='card'?'card':'compact';}catch{return 'compact';}});
+  useEffect(()=>{try{localStorage.setItem('aqpa_trip_view',view);}catch{}},[view]);
+  useEffect(() => { try { localStorage.setItem(THEME_KEY,theme); } catch {} },[theme]);
+  const filtered = Boolean(search.trim() || status !== 'all' || filterType !== 'all');
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchTasks();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [fetchTasks]);
-
-  const getStatusBadge = (taskStatus?: string) => {
-    switch (taskStatus?.toLowerCase()) {
-      case 'on_route':
-      case 'arrived':
-        return { label: 'Berjalan', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-      case 'delivered':
-      case 'completed':
-        return { label: 'Selesai', bg: 'bg-sky-50 text-[#0756C6] border-sky-200' };
-      case 'pending':
-        return { label: 'Tertunda', bg: 'bg-rose-50 text-rose-700 border-rose-200' };
-      default:
-        return { label: 'Menunggu', bg: 'bg-amber-50 text-amber-700 border-amber-200' };
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between max-w-md mx-auto relative shadow-2xl pb-24 overflow-x-hidden">
-      {/* Header Top Bar 1:1 */}
-      <header className="bg-[#0756C6] text-white px-5 py-4 sticky top-0 z-30 shadow-sm flex items-center justify-between">
-        <h1 className="font-extrabold text-base tracking-wide">Daftar Tugas</h1>
-        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/20 border border-white/20">
-          {tasks.length} Total
-        </span>
-      </header>
-
-      {/* Main Content */}
-      <main className="p-4 space-y-3.5 flex-1">
-        {/* Horizontal Segmented Tabs 1:1 */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {TABS.map((tab) => {
-            const active = status === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setStatus(tab.id)}
-                className={`px-3 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition border ${
-                  active
-                    ? 'bg-[#0756C6] text-white border-[#0756C6] shadow-sm'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Search & Filter Bar 1:1 */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Cari rute, gudang, atau nomor TRP..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0756C6]"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <button
-            onClick={() => setIsFilterOpen(!isFilterOpen)}
-            className={`p-2.5 rounded-xl border flex items-center gap-1.5 text-xs font-bold transition ${
-              filterType !== 'all'
-                ? 'bg-sky-50 text-[#0756C6] border-[#0756C6]'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <Filter className="w-4 h-4" />
-            <span>Filter</span>
-          </button>
-        </div>
-
-        {/* Filter Popup Dropdown */}
-        {isFilterOpen && (
-          <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-md text-xs space-y-2 animate-in fade-in">
-            <p className="font-bold text-slate-700">Tipe Pengiriman</p>
-            <div className="flex gap-2">
-              {[
-                { id: 'all', label: 'Semua Tipe' },
-                { id: 'delivery', label: 'Distribusi' },
-                { id: 'pickup', label: 'Pickup' },
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => {
-                    setFilterType(t.id);
-                    setIsFilterOpen(false);
-                  }}
-                  className={`px-3 py-1.5 rounded-lg font-bold border ${
-                    filterType === t.id
-                      ? 'bg-sky-50 text-[#0756C6] border-[#0756C6]'
-                      : 'bg-slate-50 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Task Cards List 1:1 */}
-        {loading ? (
-          <div className="py-16 text-center text-slate-400">
-            <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#0756C6]" />
-            <p className="text-xs mt-2 font-medium">Memuat tugas...</p>
-          </div>
-        ) : tasks.length > 0 ? (
-          <div className="space-y-3">
-            {tasks.map((task) => {
-              const badge = getStatusBadge(task.status);
-              const isPickup = task.task_type === 'pickup';
-
-              return (
-                <div
-                  key={task.id}
-                  onClick={() => navigate(`/tasks/${task.id}`)}
-                  className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:border-[#0756C6] active:scale-[0.99] transition cursor-pointer space-y-3"
-                >
-                  {/* Card Header (Reference, Type & Status Badge) */}
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <span className="font-mono font-bold text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
-                      {task.reference_number || `TRP-${task.id}`}
-                    </span>
-
-                    <div className="flex items-center gap-1.5">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        isPickup ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-blue-50 text-blue-700 border border-blue-200'
-                      }`}>
-                        {isPickup ? 'PICKUP' : 'Distribusi'}
-                      </span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.bg}`}>
-                        {badge.label}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Route (Dari -> Ke) */}
-                  <div className="space-y-2 text-xs">
-                    <div className="flex items-start gap-2">
-                      <div className="w-2 h-2 rounded-full bg-[#0756C6] mt-1 shrink-0" />
-                      <div>
-                        <span className="text-[10px] text-slate-400 block leading-tight font-medium">Dari</span>
-                        <p className="font-bold text-slate-800 leading-snug">{task.pickup_name || 'Lokasi Pickup'}</p>
-                        <p className="text-[11px] text-slate-500 leading-tight line-clamp-1">{task.pickup_location || '-'}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-2">
-                      <div className="w-2 h-2 rounded-full bg-rose-500 mt-1 shrink-0" />
-                      <div>
-                        <span className="text-[10px] text-slate-400 block leading-tight font-medium">Ke</span>
-                        <p className="font-bold text-slate-800 leading-snug">{task.destination || 'Tujuan Pengiriman'}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Footer (Vehicle, Date, Arrow) */}
-                  <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                    <div className="flex items-center gap-1.5">
-                      <Truck className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="font-medium">{task.vehicle_plate_number || 'Truk Logistik'}</span>
-                    </div>
-
-                    <div className="flex items-center gap-1 text-[#0756C6] font-bold">
-                      <span>Detail Rute</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="py-16 text-center text-slate-400 bg-white rounded-2xl border border-slate-200/80 p-6">
-            <Package className="w-10 h-10 mx-auto text-slate-300" />
-            <h4 className="text-sm font-bold text-slate-700 mt-2">Tidak Ada Tugas</h4>
-            <p className="text-xs text-slate-400 mt-1">Tidak ada tugas dengan filter yang dipilih.</p>
-          </div>
-        )}
-      </main>
-
-      <BottomNav />
-    </div>
-  );
+    let ignore = false;
+    setLoading(true); setError(''); if (!filtered) setOverview(null);
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await api.get('/pickup',{params:{search,status:status==='all'?'':status,type:filterType==='all'?'':filterType}});
+        if (res.data?.status !== 'success' || !Array.isArray(res.data?.data)) throw new Error('Respons daftar tugas tidak valid');
+        if (!ignore) { setTasks(res.data.data); if (!filtered) setOverview(res.data.data); }
+      } catch (err) { if (!ignore) { console.error('Failed to fetch tasks',err); setError('Daftar tugas tidak dapat dimuat.'); } }
+      finally { if (!ignore) setLoading(false); }
+    },300);
+    return () => { ignore=true; window.clearTimeout(timer); };
+  },[search,status,filterType,reload,filtered]);
+  // Ringkasan tetap mencerminkan hasil tanpa filter; tidak menebak total server jika API dipaginasi.
+  useEffect(() => {
+    if (!filtered) return;
+    let ignore=false;
+    setOverview(null);
+    api.get('/pickup',{params:{search:'',status:'',type:''}}).then(res => {
+      if (!ignore && res.data?.status==='success' && Array.isArray(res.data?.data)) setOverview(res.data.data);
+    }).catch(err => console.warn('Failed to fetch trip overview',err));
+    return () => {ignore=true;};
+  },[filtered,reload]);
+  const count = (group:string) => overview?.filter(t=>statusInfo(t.status).group===group).length;
+  const counts = [{label:'Total',value:overview?.length,tone:'white'},{label:'Menunggu',value:count('assigned'),tone:'amber'},{label:'Berjalan',value:count('on_route'),tone:'blue'},{label:'Selesai',value:count('delivered'),tone:'green'}];
+  const completion=overview?.length ? Math.round((count('delivered')??0)/overview.length*100) : null;
+  const taskDate=(task:DriverTask)=>{const raw=task.dispatch_date||task.pickup_date||task.assigned_at;if(!raw)return '—';const d=new Date(raw);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'});};
+  const reset = () => {setSearch('');setStatus('all');setFilterType('all');};
+  return <div className="aqt aqt-list-page" data-aqt-theme={theme}>
+    <header className="aqt-header"><div className="aqt-header-inner">
+      <button type="button" className="aqt-brand" onClick={()=>navigate('/tasks')} aria-label="AQPA daftar tugas"><strong>AQPA<i/></strong><small>MOBILITY SYSTEM</small></button>
+      <div className="aqt-header-tools"><button className="aqt-icon-button" type="button" title="Muat ulang" aria-label="Muat ulang" onClick={()=>setReload(v=>v+1)}><RefreshCw/></button><div className="aqt-theme" role="group" aria-label="Tema"><button type="button" aria-label="Light Mode" aria-pressed={theme==='light'} onClick={()=>setTheme('light')}><Sun/></button><button type="button" aria-label="Dark Mode" aria-pressed={theme==='dark'} onClick={()=>setTheme('dark')}><Moon/></button></div></div>
+    </div></header>
+    <main className="aqt-main">
+      <div className="aqt-title"><div><h1>Daftar Tugas</h1><p>Kelola penugasan perjalanan Anda.</p></div><span className="aqt-title-icon"><ClipboardList/></span></div>
+      <section className="aqt-cockpit" aria-label="Ringkasan tugas"><div className="aqt-cockpit-head"><span><Truck/> TRIP OVERVIEW</span><small>Data diterima</small></div><div className="aqt-overview">{counts.map(c=><div key={c.label} className={`aqt-overview-${c.tone}`}><strong>{c.value == null?'—':String(c.value).padStart(2,'0')}</strong><span>{c.label}</span></div>)}</div><div className="aqt-progress" aria-hidden="true">{overview && overview.length>0 && ['assigned','on_route','delivered','pending','other'].map(g=><span key={g} data-group={g} style={{flexGrow:count(g)||0}}/>)}</div><div className="aqt-completion"><span>Penyelesaian penugasan</span><strong>{completion==null?'—':`${completion}%`}</strong></div></section>
+      <div className="aqt-toolbar"><div className="aqt-search"><Search/><input aria-label="Cari tugas" placeholder="Cari tugas, TRP, tujuan..." value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button type="button" aria-label="Hapus pencarian" onClick={()=>setSearch('')}><X/></button>}</div><button type="button" className={`aqt-button aqt-secondary ${filterType!=='all'?'aqt-selected':''}`} aria-expanded={isFilterOpen} onClick={()=>setIsFilterOpen(v=>!v)}><Filter/> Filter{filterType!=='all'?' (1)':''}</button></div>
+      {isFilterOpen&&<section className="aqt-panel aqt-filter"><h2>Tipe Pengiriman</h2><div className="aqt-chips">{TYPES.map(t=><button type="button" key={t.id} aria-pressed={filterType===t.id} onClick={()=>{setFilterType(t.id);setIsFilterOpen(false);}}>{t.label}</button>)}</div></section>}
+      <div className="aqt-chips aqt-status-tabs" role="group" aria-label="Status tugas">{TABS.map(t=><button type="button" key={t.id} aria-pressed={status===t.id} onClick={()=>setStatus(t.id)}>{t.label}</button>)}</div>
+      <div className="aqt-section-head"><h2>{loading?'Memuat penugasan…':error?'Daftar perjalanan':`${tasks.length} Penugasan`}</h2><div className="aqt-list-tools">{filtered&&<button className="aqt-text-button" onClick={reset}>Reset filter</button>}<div className="aqt-view-toggle" role="group" aria-label="Tampilan daftar"><button type="button" aria-label="Compact list" title="Compact list" aria-pressed={view==='compact'} onClick={()=>setView('compact')}><List/></button><button type="button" aria-label="Detail card" title="Detail card" aria-pressed={view==='card'} onClick={()=>setView('card')}><LayoutGrid/></button></div></div></div>
+      {loading?<div className="aqt-empty aqt-panel" role="status"><Loader2 className="aqt-spin"/><p>Memuat tugas...</p></div>:error?<div className="aqt-empty aqt-panel" role="alert"><AlertCircle/><h2>{error}</h2><button className="aqt-button aqt-secondary" onClick={()=>setReload(v=>v+1)}>Coba lagi</button></div>:tasks.length===0?<div className="aqt-empty aqt-panel"><Package/><h2>Tidak Ada Tugas</h2><p>Tidak ada tugas dengan filter yang dipilih.</p>{filtered&&<button className="aqt-button aqt-secondary" onClick={reset}>Reset filter</button>}</div>:<div className={`aqt-task-grid aqt-view-${view}`}>{tasks.map(task=>{
+        const badge=statusInfo(task.status), pickup=task.task_type==='pickup', ref=task.reference_number||`TRP-${task.id}`, url=`/tasks/${task.id}`;
+        return <article className={`aqt-panel aqt-trip aqt-trip-${view}`} data-tone={badge.tone} key={task.id}><div className="aqt-trip-head"><span className={`aqt-type-icon ${pickup?'aqt-violet':'aqt-blue'}`} >{pickup?<Package/>:<Truck/>}</span><div className="aqt-trip-ref"><strong title={ref}>{shortRef(ref)}</strong><small>{pickup?'PICKUP':'Distribusi'}</small></div><span className={`aqt-badge aqt-${badge.tone}`}><i/>{badge.label}</span></div>
+          {view==='compact'?<div className="aqt-compact-route"><div><small>DARI</small><strong title={task.pickup_name||task.pickup_location||''}>{task.pickup_name||task.pickup_location||'—'}</strong></div><ArrowRight/><div><small>TUJUAN</small><strong title={task.destination||''}>{task.destination||'—'}</strong></div></div>:<div className="aqt-route"><div className="aqt-stop"><span className="aqt-origin-dot"/><div><small>LOKASI PICKUP</small><strong>{task.pickup_name||'Lokasi Pickup'}</strong>{task.pickup_location&&task.pickup_location!==task.pickup_name&&<p>{task.pickup_location}</p>}</div></div><div className="aqt-stop"><MapPin className="aqt-destination-dot"/><div><small>TUJUAN</small><strong>{task.destination||'Tujuan belum tersedia'}</strong></div></div></div>}
+          <div className="aqt-trip-footer"><div className="aqt-trip-meta"><span><Calendar/> {taskDate(task)}</span>{view==='card'&&<div className="aqt-vehicle"><Truck/><div><small>Kendaraan</small><strong>{task.vehicle_plate_number||'Belum ditetapkan'}</strong>{task.vehicle_name&&<small>{task.vehicle_name}</small>}</div></div>}</div><div className="aqt-card-actions"><button type="button" className="aqt-icon-button" title="Lihat report tugas" aria-label={`Lihat report ${ref}`} onClick={()=>navigate(`${url}?tab=report`)}><FileText/></button><button type="button" className="aqt-button aqt-soft-button" onClick={()=>navigate(url)}>Detail <ArrowRight/></button></div></div>
+        </article>;
+      })}</div>}
+    </main><div className="aqt-bottom-nav"><BottomNav/></div>
+  </div>;
 };
