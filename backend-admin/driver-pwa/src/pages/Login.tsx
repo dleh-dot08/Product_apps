@@ -8,10 +8,12 @@ import {
   ArrowRight,
   Loader2,
   AlertCircle,
-  Truck
+  Truck,
+  Download
 } from 'lucide-react';
 import api from '../services/api';
 import { requestNotificationPermission } from '../services/notification';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 import aqpaLogo from '../assets/aqpa-indonesia-logo.png';
 
 export const LoginPage: React.FC = () => {
@@ -22,6 +24,7 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const { isInstalled, showIosGuide, setShowIosGuide, promptInstall } = usePwaInstall();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,6 +194,27 @@ export const LoginPage: React.FC = () => {
               </button>
             </form>
           </div>
+
+          {!isInstalled && (
+            <button
+              type="button"
+              onClick={promptInstall}
+              className="w-full mt-4 py-3 px-5 rounded-2xl bg-white/90 hover:bg-white border border-cyan-200 text-[#0891b2] font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]"
+            >
+              <Download className="w-4 h-4" />
+              <span>Unduh Aplikasi Driver (PWA)</span>
+            </button>
+          )}
+
+          {showIosGuide && (
+            <div className="mt-3 p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200 text-slate-700 text-xs leading-relaxed">
+              <div className="flex items-center justify-between font-bold text-[#0891b2] mb-1">
+                <span>Cara Install di iPhone / iPad</span>
+                <button type="button" onClick={() => setShowIosGuide(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+              </div>
+              Tap ikon <strong>Share</strong> (kotak dengan panah ke atas) di Safari, lalu pilih <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
+            </div>
+          )}
         </div>
 
         {/* Bottom Footer & Wave Accent */}

@@ -1,3 +1,5 @@
+import api from './api';
+
 // Layanan untuk mengambil koordinat GPS saat ini (Milestone Checkpoint)
 export interface Coordinates {
   latitude: number;
@@ -50,6 +52,45 @@ export async function requestScreenWakeLock() {
   } catch (err) {
     console.warn('Wake Lock error:', err);
   }
+}
+
+export async function checkLocationPermission(): Promise<'granted' | 'prompt' | 'denied'> {
+  if (!('permissions' in navigator)) return 'prompt';
+  try {
+    const status = await navigator.permissions.query({ name: 'geolocation' });
+    return status.state;
+  } catch {
+    return 'prompt';
+  }
+}
+
+export function startLiveLocationTracking(taskId: string): () => void {
+  if (!('geolocation' in navigator)) return () => {};
+
+  let lastSent = 0;
+  const sendLocation = (pos: GeolocationPosition) => {
+    const now = Date.now();
+    if (now - lastSent < 10000) return; // Throttle: max 1x per 10 detik
+    lastSent = now;
+    api
+      .post('/driver/location', {
+        latitude: pos.coords.latitude,
+        longitude: pos.coords.longitude,
+        heading: pos.coords.heading ?? null,
+        task_id: String(taskId),
+      })
+      .catch((err) => console.warn('Live location update failed:', err));
+  };
+
+  const watchId = navigator.geolocation.watchPosition(
+    sendLocation,
+    (err) => console.warn('Live location watch error:', err.message),
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+  );
+
+  return () => {
+    navigator.geolocation.clearWatch(watchId);
+  };
 }
 
 export function releaseScreenWakeLock() {

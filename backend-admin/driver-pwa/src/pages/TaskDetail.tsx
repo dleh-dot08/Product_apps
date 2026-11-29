@@ -3,7 +3,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MapPin, Navigation, Phone, CheckCircle2, AlertCircle, Loader2, FileText, Plus, X, Truck, Package, Sun, Moon, Printer, Wallet, User, Copy, RefreshCw, Camera, Clock, ChevronRight, Calendar, FolderOpen, ClipboardList, Eye, ExternalLink } from 'lucide-react';
 import SignatureCanvas from 'react-signature-canvas';
 import api from '../services/api';
-import { openExternalGoogleMapsNavigation, getCurrentCoordinates } from '../services/location';
+import { openExternalGoogleMapsNavigation, getCurrentCoordinates, checkLocationPermission, startLiveLocationTracking } from '../services/location';
 import './DriverTasks.css';
 
 const THEME_KEY = 'aqpa_driver_dashboard_theme';
@@ -47,6 +47,9 @@ export const TaskDetailPage: React.FC = () => {
   const [formError,setFormError]=useState('');
   const [notice,setNotice]=useState('');
   const [previewDoc,setPreviewDoc]=useState<{title:string;url:string;isImage:boolean;isPdf:boolean}|null>(null);
+  const [locationModal,setLocationModal]=useState(false);
+  const [locationError,setLocationError]=useState('');
+  const [locationChecking,setLocationChecking]=useState(false);
   const sigCanvas=useRef<SignatureCanvas|null>(null);
   const actionLock=useRef(false);
   const requestSeq=useRef(0);
@@ -67,8 +70,37 @@ export const TaskDetailPage: React.FC = () => {
   useEffect(()=>{const urls=photos.map(f=>URL.createObjectURL(f));setPhotoPreviews(urls);return()=>urls.forEach(url=>URL.revokeObjectURL(url));},[photos]);
   useEffect(()=>{if(!modalType)return;const previous=document.activeElement as HTMLElement|null;closeRef.current?.focus();const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old;previous?.focus();};},[modalType]);
   useEffect(()=>{if(!expenseReceipt){setReceiptPreview('');return;}const url=URL.createObjectURL(expenseReceipt);setReceiptPreview(url);return()=>URL.revokeObjectURL(url);},[expenseReceipt]);
+  useEffect(()=>{
+    if(String(task?.status||'').toLowerCase()!=='on_route'||!task?.id)return;
+    const stop=startLiveLocationTracking(String(task.id));
+    return()=>stop();
+  },[task?.status,task?.id]);
   const resetForms=()=>{setOdometer('');setReceiverName('');setNotes('');setPhotos([]);setExpenseCategory('BBM');setExpenseAmount('');setExpenseNotes('');setExpenseReceipt(null);setFormError('');sigCanvas.current?.clear();};
-  const openModal=(type:ActionModal)=>{if(actionLock.current)return;resetForms();setModalType(type);};
+  const openModal=async(type:ActionModal)=>{
+    if(actionLock.current)return;
+    if(type==='keberangkatan'){
+      const perm=await checkLocationPermission();
+      if(perm!=='granted'){
+        setLocationError(perm==='denied'?'Izin lokasi ditolak oleh browser. Aktifkan izin lokasi di pengaturan browser Anda lalu coba lagi.':'');
+        setLocationModal(true);
+        return;
+      }
+    }
+    resetForms();setModalType(type);
+  };
+  const handleAllowLocation=async()=>{
+    setLocationChecking(true);setLocationError('');
+    try{
+      await getCurrentCoordinates();
+      setLocationModal(false);
+      resetForms();
+      setModalType('keberangkatan');
+    }catch(err:any){
+      setLocationError(err?.message||'Gagal mendapatkan izin lokasi. Pastikan GPS aktif dan pilih "Allow / Izinkan" pada browser.');
+    }finally{
+      setLocationChecking(false);
+    }
+  };
   const closeModal=()=>{if(actionLock.current)return;resetForms();setModalType(null);};
   const openWorkflow=(step:number)=>{if(actionLock.current)return;resetForms();setSelectedStep(step);setModalType('workflow');};
   const handleFileChange=(e:React.ChangeEvent<HTMLInputElement>)=>{const files=Array.from(e.target.files||[]);setPhotos(prev=>[...prev,...files].slice(0,5));e.target.value='';};
@@ -206,5 +238,6 @@ export const TaskDetailPage: React.FC = () => {
       </fieldset>{modalType==='workflow'?<div className="aqt-modal-footer"><button type="button" className="aqt-button aqt-secondary" onClick={closeModal}>Tutup</button>{canOpenStep(selectedStep)&&selectedAction?<button type="button" className="aqt-button aqt-primary" onClick={()=>openModal(selectedAction)}>Proses tahap ini <ArrowRight/></button>:<button type="button" className="aqt-button aqt-soft-button" onClick={()=>{closeModal();setTab('report');}}><FileText/> Lihat Report</button>}</div>:<div className="aqt-modal-footer"><button type="button" className="aqt-button aqt-secondary" disabled={actionLoading} onClick={closeModal}>Batal</button><button type="button" className="aqt-button aqt-primary" disabled={actionLoading} onClick={()=>modalType==='expense'?handleAddExpense():handleUpdateStatus(modalType==='keberangkatan'?'on_route':modalType==='tiba'?'arrived':'delivered')}>{actionLoading?<Loader2 className="aqt-spin"/>:modalType==='expense'?<Wallet/>:<CheckCircle2/>}{actionLoading?'Menyimpan...':modalType==='expense'?'Simpan Biaya':modalType==='keberangkatan'?'Mulai Jalan':modalType==='tiba'?'Konfirmasi Tiba':'Kirim Bukti'}</button></div>}
     </section></div>}
     {previewDoc&&<div className="aqt-modal-backdrop" onClick={()=>setPreviewDoc(null)}><section className="aqt-modal" role="dialog" aria-modal="true" aria-labelledby="aqt-doc-preview-title" onClick={e=>e.stopPropagation()}><div className="aqt-modal-head"><span className="aqt-modal-icon"><FileText/></span><div className="aqt-modal-title"><small>PREVIEW DOKUMEN</small><h2 id="aqt-doc-preview-title">{previewDoc.title}</h2></div><button type="button" className="aqt-icon-button" aria-label="Tutup preview" onClick={()=>setPreviewDoc(null)}><X/></button></div><div className="aqt-modal-body">{previewDoc.isImage?<img src={previewDoc.url} alt={previewDoc.title} style={{width:'100%',maxHeight:'65vh',objectFit:'contain',borderRadius:'10px',background:'var(--soft)'}}/>:<iframe src={previewDoc.url} title={previewDoc.title} style={{width:'100%',height:'65vh',border:'1px solid var(--line)',borderRadius:'10px',background:'#fff'}}/>}</div><div className="aqt-modal-footer"><button type="button" className="aqt-button aqt-secondary" onClick={()=>setPreviewDoc(null)}>Tutup</button><a className="aqt-button aqt-primary" href={previewDoc.url} target="_blank" rel="noopener noreferrer"><ExternalLink/> Buka di Tab Baru</a></div></section></div>}
+    {locationModal&&<div className="aqt-modal-backdrop"><section className="aqt-modal" role="dialog" aria-modal="true" aria-labelledby="aqt-loc-title"><div className="aqt-modal-head"><span className="aqt-modal-icon"><MapPin/></span><div className="aqt-modal-title"><small>IZIN LOKASI GPS</small><h2 id="aqt-loc-title">Aktifkan Live Location</h2></div><button type="button" className="aqt-icon-button" aria-label="Tutup" disabled={locationChecking} onClick={()=>setLocationModal(false)}><X/></button></div><div className="aqt-modal-body"><p className="aqt-muted">Sebelum memulai perjalanan, izinkan akses lokasi (GPS) agar posisi Anda dapat terpantau secara langsung oleh admin selama tugas berjalan.</p>{locationError&&<p className="aqt-form-error" role="alert">{locationError}</p>}</div><div className="aqt-modal-footer"><button type="button" className="aqt-button aqt-secondary" disabled={locationChecking} onClick={()=>{setLocationModal(false);resetForms();setModalType('keberangkatan');}}>Lewati</button><button type="button" className="aqt-button aqt-primary" disabled={locationChecking} onClick={handleAllowLocation}>{locationChecking?<Loader2 className="aqt-spin"/>:<Navigation/>}{locationChecking?'Memeriksa GPS...':'Izinkan Lokasi (Allow)'}</button></div></section></div>}
   </div>;
 };

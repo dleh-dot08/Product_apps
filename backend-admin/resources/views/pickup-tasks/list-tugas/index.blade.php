@@ -2,103 +2,87 @@
     @include('pickup-tasks.partials.header', ['activeTab' => 'list-tugas'])
 
             <!-- Tabel Tugas -->
-            <div class="card card-premium table-panel">
-                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <div class="panel data-panel">
+                <div class="data-head">
                     <div>
-                        <h5 class="table-panel-title"><i class="fa-solid fa-list-check me-2 text-orange"></i>Daftar Tugas Pickup & Pengiriman</h5>
-                        <div class="secondary-line mt-1">Pantau tugas aktif dan perbarui status operasional driver.</div>
+                        <h2>Daftar Tugas Pickup &amp; Pengiriman</h2>
+                        <p>Pantau tugas aktif dan perbarui status operasional driver.</p>
                     </div>
-                    <i class="fa-solid fa-clipboard-check table-header-art" aria-hidden="true"></i>
+                    <span class="badge rounded-pill" style="background: var(--soft); color: var(--muted); border: 1px solid var(--line); font-size: 11px;">
+                        {{ $tasks->total() }} tugas
+                    </span>
                 </div>
-                
-                <!-- Filter Bar inside Card Body -->
-                <div class="filter-panel">
-                    <form action="{{ route('pickup-tasks.index') }}" method="GET" class="row g-2 align-items-center mb-3">
-                        <div class="col-md-3">
-                            <div class="input-group input-group-sm filter-search overflow-hidden">
-                                <span class="input-group-text bg-white border-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                                <input type="text" name="search" class="form-control border-0 shadow-none" placeholder="Cari No. Referensi..." value="{{ request('search') }}">
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <input type="date" name="date" class="form-control form-control-sm filter-control px-2" value="{{ request('date') }}" title="Filter Tanggal">
-                        </div>
-                        <div class="col-md-2">
-                            <select name="task_type" class="form-select form-select-sm filter-control px-3">
-                                <option value="">Semua Jenis Tugas</option>
-                                <option value="pickup" {{ request('task_type') == 'pickup' ? 'selected' : '' }}>Pickup</option>
-                                <option value="delivery" {{ request('task_type') == 'delivery' ? 'selected' : '' }}>Delivery</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <select name="status" class="form-select form-select-sm filter-control px-3">
-                                <option value="">Semua Status</option>
-                                <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
-                                <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                                <option value="assigned" {{ request('status') == 'assigned' ? 'selected' : '' }}>Assigned</option>
-                                <option value="on_route" {{ request('status') == 'on_route' ? 'selected' : '' }}>On Route</option>
-                                <option value="arrived" {{ request('status') == 'arrived' ? 'selected' : '' }}>Arrived</option>
-                                <option value="delivered" {{ request('status') == 'delivered' ? 'selected' : '' }}>Delivered/Completed</option>
-                                <option value="failed" {{ request('status') == 'failed' ? 'selected' : '' }}>Failed</option>
-                                <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <select name="driver_id" class="form-select form-select-sm filter-control px-3">
-                                <option value="">Semua Driver</option>
-                                @foreach($drivers as $driver)
-                                    <option value="{{ $driver->id }}" {{ request('driver_id') == $driver->id ? 'selected' : '' }}>{{ $driver->full_name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-2 d-flex gap-2 filter-actions">
-                            <button type="submit" class="btn btn-sm btn-orange w-100 fw-bold rounded-3"><i class="fa-solid fa-filter"></i></button>
-                            <a href="{{ route('pickup-tasks.index') }}" class="btn btn-sm btn-light border w-100 rounded-3" title="Reset"><i class="fa-solid fa-rotate-right"></i></a>
-                            <button type="submit" formaction="{{ route('pickup-tasks.export') }}" class="btn btn-sm btn-success w-100 fw-bold rounded-3" title="Export Excel"><i class="fa-solid fa-file-excel"></i></button>
+
+                <!-- Filter Bar -->
+                <div class="p-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="border-color: var(--line) !important;">
+                    <form action="{{ route('pickup-tasks.index') }}" method="GET" class="d-flex align-items-center gap-2">
+                        @if(request('search'))<input type="hidden" name="search" value="{{ request('search') }}">@endif
+                        @if(request('date'))<input type="hidden" name="date" value="{{ request('date') }}">@endif
+                        @if(request('date_from'))<input type="hidden" name="date_from" value="{{ request('date_from') }}">@endif
+                        @if(request('date_to'))<input type="hidden" name="date_to" value="{{ request('date_to') }}">@endif
+                        @if(request('driver_id'))<input type="hidden" name="driver_id" value="{{ request('driver_id') }}">@endif
+                        <span style="font-size: 12px; color: var(--muted);">Tampilkan</span>
+                        <select name="per_page" class="form-select form-select-sm" onchange="this.form.submit()" style="width: auto; height: 34px; border-color: var(--line); background: var(--panel); color: var(--ink); border-radius: 7px;">
+                            @foreach([20, 50, 100, 200, 'all'] as $opt)
+                                <option value="{{ $opt }}" {{ (string) request('per_page', '20') === (string) $opt ? 'selected' : '' }}>
+                                    {{ $opt === 'all' ? 'All' : $opt }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <span style="font-size: 12px; color: var(--muted);">data</span>
+                    </form>
+
+                    <form action="{{ route('pickup-tasks.index') }}" method="GET" style="width: 25%; min-width: 220px;">
+                        <input type="hidden" name="per_page" value="{{ request('per_page', 20) }}">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text" style="background: var(--soft); border-color: var(--line); color: var(--muted);">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text" name="search" id="tableQuickSearch" class="form-control form-control-sm" placeholder="Cari No. Referensi, rute, driver…" value="{{ request('search') }}" style="height: 36px; border-color: var(--line); background: var(--panel); color: var(--ink);">
                         </div>
                     </form>
                 </div>
 
                 <div class="card-body p-0">
-                    <div class="table-responsive" style="min-height: 350px; overflow: visible;">
+                    <div class="table-responsive" style="overflow-x: auto;">
                         <table class="table task-table align-middle mb-0">
                             <thead>
                                 <tr>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 px-4" style="width: 50px;">No</th>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">Tipe</th>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">Nomor SO / PO</th>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">DO Easy</th>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 text-center">Jumlah Barang</th>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">Lokasi Awal</th>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">Lokasi Tujuan</th>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">Driver</th>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">Tanggal Penugasan</th>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">Status</th>
-
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 text-end px-4">Aksi</th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 px-3" style="width: 45px;">No</th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7" data-col="1">No. Referensi <button type="button" class="th-filter-btn" data-col="1" title="Filter &amp; Sort"><i class="fa-solid fa-filter"></i></button></th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7" data-col="2">Tipe <button type="button" class="th-filter-btn" data-col="2" title="Filter &amp; Sort"><i class="fa-solid fa-filter"></i></button></th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7" data-col="3">DO Easy <button type="button" class="th-filter-btn" data-col="3" title="Filter &amp; Sort"><i class="fa-solid fa-filter"></i></button></th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 text-center" data-col="4">Barang <button type="button" class="th-filter-btn" data-col="4" title="Filter &amp; Sort"><i class="fa-solid fa-filter"></i></button></th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7" data-col="5">Rute <button type="button" class="th-filter-btn" data-col="5" title="Filter &amp; Sort"><i class="fa-solid fa-filter"></i></button></th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7" data-col="6">Driver <button type="button" class="th-filter-btn" data-col="6" title="Filter &amp; Sort"><i class="fa-solid fa-filter"></i></button></th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7" data-col="7">Tanggal Penugasan <button type="button" class="th-filter-btn" data-col="7" title="Filter &amp; Sort"><i class="fa-solid fa-filter"></i></button></th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7" data-col="8">Status <button type="button" class="th-filter-btn" data-col="8" title="Filter &amp; Sort"><i class="fa-solid fa-filter"></i></button></th>
+                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 text-end px-3">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse ($tasks as $task)
                                 <tr>
-                                    <td class="text-center px-4">
+                                    <td class="text-center px-3">
                                         <span class="secondary-line">{{ ($tasks->currentPage() - 1) * $tasks->perPage() + $loop->iteration }}</span>
                                     </td>
                                     <td>
-                                        @if($task->task_type === 'pickup')
-                                            <span class="task-kind pickup m-0"><i class="fa-solid fa-box-open"></i> PICKUP</span>
-                                        @else
-                                            <span class="task-kind delivery m-0"><i class="fa-solid fa-truck-fast"></i> DELIVERY</span>
-                                        @endif
+                                        <a href="{{ route('pickup-tasks.show', $task->id) }}" class="fw-bold text-decoration-none" style="color: var(--blue);">
+                                            {{ $task->task_type === 'pickup' ? $task->reference_number : ($task->salesOrder->so_number ?? '-') }}
+                                        </a>
                                         @if($task->deleted_at)
-                                            <span class="badge bg-danger ms-1" style="font-size: 0.65rem;">TERHAPUS</span>
+                                            <div class="mt-1"><span class="tag red">Terhapus</span></div>
                                         @endif
                                     </td>
                                     <td>
-                                        <span class="primary-line fw-bold">{{ $task->task_type === 'pickup' ? $task->reference_number : ($task->salesOrder->so_number ?? '-') }}</span>
+                                        @if($task->task_type === 'pickup')
+                                            <span class="tag purple">Pickup</span>
+                                        @else
+                                            <span class="tag blue">Delivery</span>
+                                        @endif
                                     </td>
                                     <td>
-                                        <span class="primary-line fw-bold">{{ $task->do_easy ?? '-' }}</span>
+                                        <span class="primary-line fw-semibold">{{ $task->do_easy ?? '-' }}</span>
                                     </td>
                                     <td class="text-center">
                                         @php
@@ -125,96 +109,93 @@
                                                 }
                                             }
                                         @endphp
-                                        <span class="badge bg-secondary badge-sm">{{ $itemsCount }} item</span>
+                                        <span class="text-muted fw-semibold">{{ $itemsCount }} item</span>
                                     </td>
                                     <td>
-                                        <div class="primary-line fw-bold">{{ $task->pickup_name ?? '-' }}</div>
-                                    </td>
-                                    <td>
-                                        @if($task->task_type === 'pickup')
-                                            <div class="primary-line fw-bold">{{ $task->destination_name ?? '-' }}</div>
-                                        @else
-                                            <div class="primary-line fw-bold">{{ $task->salesOrder->customer_name ?? '-' }}</div>
-                                        @endif
+                                        <div style="display: grid; gap: 4px; font-size: 12px; min-width: 180px;">
+                                            <div class="d-flex align-items-center gap-1" style="color: var(--muted);">
+                                                <span class="badge" style="background: var(--bs); color: var(--blue); font-size: 9px; padding: 2px 5px;">Dari</span>
+                                                <span class="text-truncate" style="max-width: 170px;" title="{{ $task->pickup_name ?? '-' }}">{{ $task->pickup_name ?? '-' }}</span>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-1" style="color: var(--ink); font-weight: 600;">
+                                                <span class="badge" style="background: color-mix(in srgb, var(--green) 14%, var(--panel)); color: var(--green); font-size: 9px; padding: 2px 5px;">Ke</span>
+                                                @php $dest = $task->task_type === 'pickup' ? ($task->destination_name ?? '-') : ($task->salesOrder->customer_name ?? '-'); @endphp
+                                                <span class="text-truncate" style="max-width: 170px;" title="{{ $dest }}">{{ $dest }}</span>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td>
                                         @if($task->driver)
-                                            <div class="primary-line fw-bold"><i class="fa-solid fa-user-tie me-1 text-muted"></i> {{ $task->driver->full_name ?? $task->driver->name ?? '-' }}</div>
+                                            @php
+                                                $dName = $task->driver->full_name ?? $task->driver->name ?? '-';
+                                            @endphp
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span style="width: 26px; height: 26px; border-radius: 7px; background: #204a7b; color: #fff; display: grid; place-items: center; font-size: 10px; font-weight: 700; flex: none;">
+                                                    {{ strtoupper(mb_substr($dName, 0, 1)) }}
+                                                </span>
+                                                <span class="fw-semibold">{{ $dName }}</span>
+                                            </div>
                                         @else
-                                            <span class="text-muted fst-italic text-xs">Belum diassign</span>
+                                            <span class="text-muted fst-italic" style="font-size: 12px;">Belum diassign</span>
                                         @endif
                                     </td>
                                     <td>
-                                        <span class="primary-line fw-bold">
+                                        <span class="primary-line">
                                             @if($task->assigned_at)
-                                                <i class="fa-regular fa-calendar me-1 text-muted"></i> {{ \Carbon\Carbon::parse($task->assigned_at)->format('d M Y, H:i') }}
+                                                {{ \Carbon\Carbon::parse($task->assigned_at)->format('d M Y, H:i') }}
                                             @else
-                                                -
+                                                —
                                             @endif
                                         </span>
                                     </td>
                                     <td>
                                         @php
-                                            $badges = [
-                                                'pending' => ['bg' => 'bg-secondary', 'text' => 'text-secondary', 'icon' => 'fa-hourglass'],
-                                                'assigned' => ['bg' => 'bg-warning', 'text' => 'text-warning', 'icon' => 'fa-clock'],
-                                                'on_route' => ['bg' => 'bg-info', 'text' => 'text-info', 'icon' => 'fa-truck-fast'],
-                                                'arrived' => ['bg' => 'bg-primary', 'text' => 'text-primary', 'icon' => 'fa-map-marker-alt'],
-                                                'delivered' => ['bg' => 'bg-success', 'text' => 'text-success', 'icon' => 'fa-check'],
-                                                'failed' => ['bg' => 'bg-danger', 'text' => 'text-danger', 'icon' => 'fa-xmark'],
-                                                'cancelled' => ['bg' => 'bg-secondary', 'text' => 'text-secondary', 'icon' => 'fa-ban']
-                                            ];
-                                            $badgeStyle = $badges[$task->status] ?? ['bg' => 'bg-secondary', 'text' => 'text-secondary', 'icon' => 'fa-circle'];
+                                            $tagClass = match($task->status) {
+                                                'delivered', 'completed' => 'good',
+                                                'assigned', 'pending' => 'wait',
+                                                'on_route', 'arrived' => 'blue',
+                                                'failed', 'cancelled' => 'red',
+                                                default => '',
+                                            };
                                         @endphp
-                                        <span class="status-badge {{ $badgeStyle['bg'] }} bg-opacity-10 {{ $badgeStyle['text'] }} border border-{{ str_replace('bg-', '', $badgeStyle['bg']) }} border-opacity-25">
-                                            <i class="fa-solid {{ $badgeStyle['icon'] }} me-1"></i> {{ str_replace('_', ' ', $task->status) }}
+                                        <span class="tag {{ $tagClass }}">
+                                            {{ ucfirst(str_replace('_', ' ', $task->status)) }}
                                         </span>
                                     </td>
 
-                                    <td class="text-end px-4">
-                                        <div class="dropdown">
-                                            <button class="btn btn-sm btn-light border shadow-none bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-boundary="window" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;">
-                                                <i class="fa-solid fa-ellipsis-vertical" style="color: var(--app-muted);"></i>
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow border border-opacity-10" style="border-radius: 12px; min-width: 160px; position: absolute; z-index: 9999;">
-                                                <li>
-                                                    <a class="dropdown-item py-2 d-flex align-items-center" href="{{ route('pickup-tasks.show', ['pickup_task' => $task->id, 'task_type' => $task->task_type]) }}">
-                                                        <i class="fa-solid fa-eye text-info me-3" style="width: 16px;"></i> Lihat Detail
-                                                    </a>
-                                                </li>
-                                                @if(auth()->user()->hasPermission('Edit Tugas'))
+                                    <td class="text-end px-3">
+                                        <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                                            <a href="{{ route('pickup-tasks.show', ['pickup_task' => $task->id, 'task_type' => $task->task_type]) }}"
+                                               class="act-btn act-detail" title="Lihat Detail">
+                                                <i class="fa-regular fa-eye"></i>
+                                                <span>Detail</span>
+                                            </a>
+
+                                            @if(auth()->user()->hasPermission('Edit Tugas'))
                                                 @if(in_array($task->status, ['assigned', 'draft', 'pending']))
-                                                <li>
-                                                    <button type="button" class="dropdown-item py-2 d-flex align-items-center text-warning"
+                                                    <button type="button" class="act-btn act-edit" title="Edit Tugas"
                                                         onclick="openEditTaskModal(this)"
                                                         data-task="{{ json_encode($task) }}"
                                                         data-items="{{ json_encode($task->task_type === 'pickup' ? $task->items : ($task->salesOrder ? $task->salesOrder->items : [])) }}"
                                                         data-url="{{ route('pickup-tasks.update-detail', ['pickup_task' => $task->id, 'task_type' => $task->task_type]) }}">
-                                                        <i class="fa-solid fa-edit me-3" style="width: 16px;"></i> Edit Tugas
+                                                        <i class="fa-regular fa-pen-to-square"></i>
                                                     </button>
-                                                </li>
                                                 @else
-                                                <li>
-                                                    <span class="dropdown-item py-2 d-flex align-items-center text-muted" title="Tidak dapat mengedit tugas yang sedang berjalan atau selesai" style="cursor: not-allowed; background-color: transparent;">
-                                                        <i class="fa-solid fa-edit text-muted me-3" style="width: 16px;"></i> Edit Tugas
+                                                    <span class="act-btn act-disabled" title="Tidak dapat mengedit tugas yang sedang berjalan atau selesai">
+                                                        <i class="fa-regular fa-pen-to-square"></i>
                                                     </span>
-                                                </li>
                                                 @endif
-                                                @endif
+                                            @endif
 
-                                                @if(auth()->user()->hasPermission('Delete Tugas'))
-                                                <li><hr class="dropdown-divider opacity-10"></li>
-                                                <li>
-                                                    <form action="{{ route('pickup-tasks.destroy', ['pickup_task' => $task->id, 'task_type' => $task->task_type]) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus tugas ini?');">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="dropdown-item py-2 text-danger d-flex align-items-center">
-                                                            <i class="fa-solid fa-trash me-3" style="width: 16px;"></i> Hapus
-                                                        </button>
-                                                    </form>
-                                                </li>
-                                                @endif
-                                            </ul>
+                                            @if(auth()->user()->hasPermission('Delete Tugas'))
+                                                <form action="{{ route('pickup-tasks.destroy', ['pickup_task' => $task->id, 'task_type' => $task->task_type]) }}" method="POST" class="m-0 d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus tugas ini?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="act-btn act-delete" title="Hapus Tugas">
+                                                        <i class="fa-regular fa-trash-can"></i>
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -257,6 +238,144 @@
     </div>
 
 
+    <style>
+        .th-filter-btn {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            padding: 2px 5px;
+            margin-left: 4px;
+            border-radius: 4px;
+            font-size: 10px;
+            cursor: pointer;
+            vertical-align: middle;
+        }
+        .th-filter-btn:hover, .th-filter-btn.active {
+            background: var(--bs);
+            color: #145bd4;
+        }
+        .task-table {
+            width: 100% !important;
+            table-layout: auto !important;
+        }
+        .task-table th, .task-table td {
+            white-space: nowrap;
+        }
+        .task-table tbody tr {
+            transition: background-color 0.15s ease;
+        }
+        .task-table tbody tr:hover {
+            background-color: var(--soft) !important;
+        }
+        .act-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            height: 30px;
+            padding: 0 9px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-weight: 600;
+            border: 1px solid var(--line);
+            background: var(--panel);
+            color: var(--ink);
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .act-detail {
+            background: var(--bs);
+            color: var(--blue);
+            border-color: transparent;
+        }
+        .act-detail:hover {
+            background: #145bd4;
+            color: #fff;
+        }
+        .act-edit:hover {
+            border-color: #f59e0b;
+            color: #d97706;
+            background: color-mix(in srgb, #f59e0b 10%, var(--panel));
+        }
+        .act-delete:hover {
+            border-color: #ef4444;
+            color: #dc2626;
+            background: color-mix(in srgb, #ef4444 10%, var(--panel));
+        }
+        .act-disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .excel-filter-popover {
+            display: none;
+            position: fixed;
+            width: 245px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+            z-index: 1060;
+            padding: 10px;
+            font-size: 12px;
+            color: var(--ink);
+        }
+        .excel-filter-popover .ef-sort-btn {
+            width: 100%;
+            text-align: left;
+            border: 0;
+            background: transparent;
+            color: var(--ink);
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .excel-filter-popover .ef-sort-btn:hover {
+            background: var(--soft);
+            color: #145bd4;
+        }
+        .excel-filter-list {
+            max-height: 170px;
+            overflow-y: auto;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 6px;
+            margin: 8px 0;
+            background: var(--soft);
+            display: grid;
+            gap: 4px;
+        }
+        .excel-filter-list label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11.5px;
+            cursor: pointer;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+
+    <div id="excelFilterPopover" class="excel-filter-popover">
+        <div class="d-grid gap-1 pb-2 border-bottom" style="border-color: var(--line) !important;">
+            <button type="button" class="ef-sort-btn" id="efSortAsc"><i class="fa-solid fa-arrow-down-a-z text-primary"></i> Sort A to Z</button>
+            <button type="button" class="ef-sort-btn" id="efSortDesc"><i class="fa-solid fa-arrow-down-z-a text-primary"></i> Sort Z to A</button>
+        </div>
+        <div class="mt-2">
+            <input type="text" id="efSearchInput" class="form-control form-control-sm" placeholder="Search value…" style="height: 30px; font-size: 11.5px; border-color: var(--line); background: var(--panel); color: var(--ink);">
+        </div>
+        <div class="excel-filter-list" id="efValueList"></div>
+        <div class="d-flex justify-content-between gap-2">
+            <button type="button" id="efResetBtn" class="btn btn-sm border flex-grow-1" style="font-size: 11px; border-color: var(--line) !important; color: var(--ink);">Reset</button>
+            <button type="button" id="efApplyBtn" class="btn btn-sm btn-primary flex-grow-1" style="font-size: 11px; background: #145bd4; border-color: #145bd4;">Terapkan</button>
+        </div>
+    </div>
+
     <script>
         function openEditTaskModal(btn) {
             let task = JSON.parse(btn.getAttribute('data-task'));
@@ -264,5 +383,106 @@
             task.update_url = btn.getAttribute('data-url');
             window.openTaskModal('edit', task, items);
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const table = document.querySelector('.task-table');
+            const tbody = table?.querySelector('tbody');
+            const popover = document.getElementById('excelFilterPopover');
+            const searchInput = document.getElementById('efSearchInput');
+            const valueList = document.getElementById('efValueList');
+            const quickSearch = document.getElementById('tableQuickSearch');
+            if (!table || !tbody || !popover) return;
+
+            let activeCol = null;
+            const colFilters = {};
+
+            const getCellText = (tr, col) => (tr.children[col]?.innerText || '').replace(/\s+/g, ' ').trim();
+
+            function applyAllFilters() {
+                const q = (quickSearch?.value || '').trim().toLowerCase();
+                tbody.querySelectorAll('tr').forEach(tr => {
+                    if (tr.children.length <= 1) return;
+                    let visible = true;
+                    if (q && !tr.innerText.toLowerCase().includes(q)) visible = false;
+                    if (visible) {
+                        for (const [col, allowed] of Object.entries(colFilters)) {
+                            if (allowed && !allowed.has(getCellText(tr, Number(col)))) {
+                                visible = false;
+                                break;
+                            }
+                        }
+                    }
+                    tr.style.display = visible ? '' : 'none';
+                });
+                document.querySelectorAll('.th-filter-btn').forEach(b => {
+                    b.classList.toggle('active', Boolean(colFilters[b.dataset.col]));
+                });
+            }
+
+            if (quickSearch) {
+                quickSearch.addEventListener('input', applyAllFilters);
+            }
+
+            function renderValueList(filterText = '') {
+                const rows = [...tbody.querySelectorAll('tr')].filter(tr => tr.children.length > 1);
+                const unique = [...new Set(rows.map(tr => getCellText(tr, activeCol)))].sort((a, b) => a.localeCompare(b));
+                const allowed = colFilters[activeCol];
+                const ft = filterText.toLowerCase();
+                let html = `<label><input type="checkbox" id="efSelectAll" ${!allowed ? 'checked' : ''}> <strong>(Select All)</strong></label>`;
+                unique.filter(v => v.toLowerCase().includes(ft)).forEach(val => {
+                    const checked = !allowed || allowed.has(val);
+                    const safe = val.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+                    html += `<label><input type="checkbox" class="ef-val-cb" value="${safe}" ${checked ? 'checked' : ''}> <span>${safe || '(Kosong)'}</span></label>`;
+                });
+                valueList.innerHTML = html;
+                document.getElementById('efSelectAll')?.addEventListener('change', e => {
+                    valueList.querySelectorAll('.ef-val-cb').forEach(cb => cb.checked = e.target.checked);
+                });
+            }
+
+            document.querySelectorAll('.th-filter-btn').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    activeCol = Number(btn.dataset.col);
+                    const rect = btn.getBoundingClientRect();
+                    popover.style.display = 'block';
+                    popover.style.top = (rect.bottom + 6) + 'px';
+                    popover.style.left = Math.min(rect.left, window.innerWidth - 260) + 'px';
+                    searchInput.value = '';
+                    renderValueList();
+                });
+            });
+
+            popover.addEventListener('click', e => e.stopPropagation());
+            document.addEventListener('click', () => popover.style.display = 'none');
+            searchInput.addEventListener('input', () => renderValueList(searchInput.value));
+
+            const sortRows = dir => {
+                const rows = [...tbody.querySelectorAll('tr')].filter(tr => tr.children.length > 1);
+                rows.sort((a, b) => dir * getCellText(a, activeCol).localeCompare(getCellText(b, activeCol), 'id', { numeric: true }));
+                rows.forEach(r => tbody.appendChild(r));
+                popover.style.display = 'none';
+            };
+            document.getElementById('efSortAsc').addEventListener('click', () => sortRows(1));
+            document.getElementById('efSortDesc').addEventListener('click', () => sortRows(-1));
+
+            document.getElementById('efApplyBtn').addEventListener('click', () => {
+                const cbs = [...valueList.querySelectorAll('.ef-val-cb')];
+                const checked = cbs.filter(cb => cb.checked).map(cb => cb.value);
+                if (checked.length === cbs.length && !searchInput.value) {
+                    delete colFilters[activeCol];
+                } else {
+                    colFilters[activeCol] = new Set(checked);
+                }
+                applyAllFilters();
+                popover.style.display = 'none';
+            });
+
+            document.getElementById('efResetBtn').addEventListener('click', () => {
+                delete colFilters[activeCol];
+                applyAllFilters();
+                popover.style.display = 'none';
+            });
+        });
     </script>
 </x-app-layout>

@@ -2,31 +2,43 @@
 <x-app-layout>
     <style>
         :root {
-            --report-orange: #ea580c;
-            --report-orange-gradient: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
+            --report-orange: #145bd4;
+            --report-orange-gradient: linear-gradient(135deg, #145bd4 0%, #2563eb 100%);
         }
 
         .report-header-banner {
-            background: linear-gradient(135deg, rgba(234, 88, 12, 0.08) 0%, rgba(249, 115, 22, 0.02) 100%);
-            border: 1px solid rgba(234, 88, 12, 0.15);
-            border-radius: 1.25rem;
-            padding: 1.5rem 1.75rem;
+            background: radial-gradient(circle at 92% 18%, rgba(56, 189, 248, 0.12), transparent 42%), var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 20px 22px;
+        }
+        .report-header-banner h1, .report-header-banner h2, .report-header-banner h3 {
+            font-size: 16px !important;
+            font-weight: 800;
+            color: var(--blue);
+        }
+        .report-card, .report-card .table, .report-card td, .report-card th {
+            font-size: 11px !important;
+        }
+        .report-card h3, .report-card h4 {
+            font-size: 15px !important;
         }
 
         html[data-bs-theme="dark"] .report-header-banner {
-            background: linear-gradient(135deg, rgba(234, 88, 12, 0.12) 0%, rgba(15, 23, 42, 0.6) 100%);
-            border-color: rgba(255, 255, 255, 0.08);
+            background: radial-gradient(circle at 92% 18%, rgba(56, 189, 248, 0.12), transparent 42%), var(--panel);
+            border-color: var(--line);
         }
 
         .report-card {
-            border-radius: 1rem;
-            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background-color: var(--panel) !important;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
         html[data-bs-theme="dark"] .report-card {
-            border-color: rgba(255, 255, 255, 0.08);
-            background-color: #111418 !important;
+            border-color: var(--line);
+            background-color: var(--panel) !important;
         }
 
         .report-card:hover {

@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Calendar, ChevronRight, ClipboardList, Clock, CloudDownload, Copy, CreditCard, Eye, EyeOff, FileText, Gauge, HelpCircle, History, Loader2, Lock, LogOut, Mail, MapPin, Menu, Minus, Moon, Pencil, Phone, Plus, RotateCcw, Save, Settings, ShieldCheck, Star, Sun, Truck, Type, User, Users, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Calendar, ChevronRight, ClipboardList, Clock, CloudDownload, Copy, CreditCard, Download, Eye, EyeOff, FileText, Gauge, HelpCircle, History, Loader2, Lock, LogOut, Mail, MapPin, Menu, Minus, Moon, Pencil, Phone, Plus, RotateCcw, Save, Settings, ShieldCheck, Star, Sun, Truck, Type, User, Users, X } from 'lucide-react';
 import { BottomNav } from '../components/BottomNav';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 import './DriverProfile.css';
 
 export type ProfileTheme = 'light' | 'dark';
@@ -172,6 +173,7 @@ export const ProfilePage:React.FC<ProfilePageProps>=(props)=>{
   const profile={...cached,...props.profile,...localChanges};
   const [section,setSection]=useState<Section>('all');const [modal,setModal]=useState<Modal>(null);
   const [busy,setBusy]=useState(false);const [feedback,setFeedback]=useState('');const [copyStatus,setCopyStatus]=useState('');
+  const { isInstalled, promptInstall } = usePwaInstall();
   const close=()=>{if(!busy){setModal(null);setFeedback('');setCopyStatus('');}};
   const open=(value:Modal)=>{setFeedback('');setCopyStatus('');setModal(value);};
   const edit=()=>props.onOpenEdit?props.onOpenEdit():open('edit');
@@ -184,7 +186,7 @@ export const ProfilePage:React.FC<ProfilePageProps>=(props)=>{
   const logout=async()=>{if(busy)return;setBusy(true);setFeedback('');try{if(props.onLogout){await props.onLogout();}else{localStorage.removeItem('driver_token');localStorage.removeItem('driver_user');navigate('/login',{replace:true});}setModal(null);}catch{setFeedback('Tidak dapat keluar. Silakan coba lagi.');}finally{setBusy(false);}};
   const checkUpdate=async()=>{if(busy||!props.onCheckUpdate)return;setBusy(true);setFeedback('');try{await props.onCheckUpdate();}catch{setFeedback('Pemeriksaan pembaruan gagal.');}finally{setBusy(false);}};
   const menus=[{icon:Pencil,label:'Edit Profil',hint:'Perbarui informasi pribadi',action:edit},{icon:FileText,label:'Dokumen Driver',hint:'SIM dan dokumen pendukung',action:()=>props.onOpenDocuments?props.onOpenDocuments():open('documents')},{icon:History,label:'Riwayat Tugas',hint:'Riwayat aktivitas penugasan',action:props.onOpenHistory??(()=>navigate('/tasks'))}];
-  const system=[{icon:Settings,label:'Pengaturan Akun',hint:'Tema dan ukuran teks',action:settings},{icon:CloudDownload,label:'Cek Pembaruan OTA',hint:props.onCheckUpdate?'Periksa versi aplikasi':'Integrasi OTA belum terhubung',action:props.onCheckUpdate?checkUpdate:undefined},{icon:HelpCircle,label:'Bantuan',hint:props.onHelp?'Pusat bantuan':'Handler bantuan belum terhubung',action:props.onHelp}];
+  const system=[...(!isInstalled?[{icon:Download,label:'Unduh Aplikasi (PWA)',hint:'Install ke layar utama HP',action:promptInstall}]:[]),{icon:Settings,label:'Pengaturan Akun',hint:'Tema dan ukuran teks',action:settings},{icon:CloudDownload,label:'Cek Pembaruan OTA',hint:props.onCheckUpdate?'Periksa versi aplikasi':'Integrasi OTA belum terhubung',action:props.onCheckUpdate?checkUpdate:undefined},{icon:HelpCircle,label:'Bantuan',hint:props.onHelp?'Pusat bantuan':'Handler bantuan belum terhubung',action:props.onHelp}];
   return <ProfileShell preferences={preferences} onMenu={()=>setSection(section==='account'?'all':'account')} action={<button className="aqp-icon-button" type="button" onClick={settings} aria-label="Pengaturan akun"><Settings/></button>}>
     <div className="aqp-page-heading"><h1>Profil Saya</h1><p>Identitas driver dan pengaturan akun.</p></div>
     {props.loading?<section className="aqp-panel aqp-empty" role="status"><Loader2 className="aqp-spin"/><p>Memuat profil...</p></section>:props.error?<section className="aqp-panel aqp-empty" role="alert"><AlertCircle/><h2>Profil tidak dapat dimuat</h2><p>{props.error}</p>{props.onRefresh&&<button type="button" className="aqp-button aqp-secondary" onClick={props.onRefresh}>Coba lagi</button>}</section>:<>

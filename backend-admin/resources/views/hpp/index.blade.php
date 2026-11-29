@@ -3,32 +3,32 @@
 
 <style>
     #hppDashboardPage {
-        --hpp-orange: #f97316;
-        --hpp-orange-dark: #ea580c;
-        --hpp-orange-soft: #fff7ed;
-        --hpp-blue: #3b82f6;
-        --hpp-blue-soft: #eff6ff;
-        --hpp-green: #10b981;
-        --hpp-green-soft: #ecfdf5;
-        --hpp-amber: #f59e0b;
-        --hpp-amber-soft: #fffbeb;
+        --hpp-orange: var(--blue);
+        --hpp-orange-dark: #145bd4;
+        --hpp-orange-soft: var(--bs);
+        --hpp-blue: var(--blue);
+        --hpp-blue-soft: var(--bs);
+        --hpp-green: var(--green);
+        --hpp-green-soft: color-mix(in srgb, var(--green) 12%, var(--panel));
+        --hpp-amber: var(--orange);
+        --hpp-amber-soft: color-mix(in srgb, var(--orange) 12%, var(--panel));
         --hpp-red: #ef4444;
-        --hpp-red-soft: #fef2f2;
-        --hpp-violet: #8b5cf6;
-        --hpp-violet-soft: #f5f3ff;
+        --hpp-red-soft: color-mix(in srgb, #ef4444 12%, var(--panel));
+        --hpp-violet: var(--purple);
+        --hpp-violet-soft: color-mix(in srgb, var(--purple) 12%, var(--panel));
         --hpp-cyan: #06b6d4;
-        --hpp-cyan-soft: #ecfeff;
-        --hpp-bg: #f8fafc;
-        --hpp-card: #ffffff;
-        --hpp-border: #e5e7eb;
-        --hpp-border-soft: #eef2f7;
-        --hpp-text: #0f172a;
-        --hpp-muted: #64748b;
+        --hpp-cyan-soft: color-mix(in srgb, #06b6d4 12%, var(--panel));
+        --hpp-bg: transparent;
+        --hpp-card: var(--panel);
+        --hpp-border: var(--line);
+        --hpp-border-soft: var(--line);
+        --hpp-text: var(--ink);
+        --hpp-muted: var(--muted);
         min-height: 100vh;
         background: var(--hpp-bg);
         color: var(--hpp-text);
-        padding: 22px 24px 32px;
-        font-size: clamp(10pt, 1vw + 8pt, 14pt);
+        padding: 0 0 24px;
+        font-size: 13px;
     }
 
     #hppDashboardPage .hpp-container {
@@ -53,14 +53,14 @@
         gap: 6px;
         padding: 4px 10px;
         margin-bottom: 7px;
-        border: 1px solid #fed7aa;
+        border: 1px solid var(--line);
         border-radius: 999px;
-        background: var(--hpp-orange-soft);
-        color: var(--hpp-orange-dark);
+        background: var(--bs);
+        color: var(--blue);
         font-size: 10px;
-        font-weight: 850;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: .45px;
+        letter-spacing: .8px;
     }
 
     #hppDashboardPage .hpp-title {
@@ -1608,33 +1608,74 @@
                                 </td>
 
                                 <td>
-                                    <div class="d-flex flex-column gap-1">
-                                        @foreach($shift->pickupTasks as $pt)
-                                            <div class="delivery-code mb-1">
-                                                <span class="delivery-code-ref">
-                                                    @if(!empty($pt->po_number))
-                                                        {{ $pt->po_number }} (DO: {{ $pt->reference_number ?? '-' }})
-                                                    @else
-                                                        {{ $pt->reference_number ?? '-' }}
-                                                    @endif
-                                                </span>
-                                                <span class="delivery-type pickup">Ambil</span>
+                                    @php
+                                        $totalCodes = $shift->pickupTasks->count() + $shift->deliveryAssignments->count();
+                                        $collapseId = 'delivery-codes-' . $shift->id;
+                                    @endphp
+
+                                    @if($totalCodes === 0)
+                                        <span style="color:#94a3b8;">-</span>
+                                    @elseif($totalCodes <= 2)
+                                        <div class="d-flex flex-column gap-1">
+                                            @foreach($shift->pickupTasks as $pt)
+                                                <div class="delivery-code mb-1">
+                                                    <span class="delivery-code-ref">
+                                                        @if(!empty($pt->po_number))
+                                                            {{ $pt->po_number }} (DO: {{ $pt->reference_number ?? '-' }})
+                                                        @else
+                                                            {{ $pt->reference_number ?? '-' }}
+                                                        @endif
+                                                    </span>
+                                                    <span class="delivery-type pickup">Ambil</span>
+                                                </div>
+                                            @endforeach
+
+                                            @foreach($shift->deliveryAssignments as $da)
+                                                <div class="delivery-code mb-1">
+                                                    <span class="delivery-code-ref">
+                                                        {{ $da->salesOrder->so_number ?? '-' }}@if(!empty($da->do_number ?? $da->reference_number)) (DO: {{ $da->do_number ?? $da->reference_number }})@endif
+                                                    </span>
+                                                    <span class="delivery-type delivery">Kirim</span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <div>
+                                            <button
+                                                type="button"
+                                                class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 px-2 py-1"
+                                                style="font-size: 11.5px; font-weight: 600; color: #334155; border-radius: 8px;"
+                                                onclick="const el = document.getElementById('{{ $collapseId }}'); const isHidden = el.style.display === 'none'; el.style.display = isHidden ? 'flex' : 'none'; this.querySelector('.toggle-icon').classList.toggle('fa-chevron-down', !isHidden); this.querySelector('.toggle-icon').classList.toggle('fa-chevron-up', isHidden);"
+                                            >
+                                                <span>{{ $totalCodes }} Kode Delivery</span>
+                                                <i class="fas fa-chevron-down toggle-icon" style="font-size: 10px;"></i>
+                                            </button>
+
+                                            <div id="{{ $collapseId }}" class="flex-column gap-1 mt-2" style="display: none;">
+                                                @foreach($shift->pickupTasks as $pt)
+                                                    <div class="delivery-code mb-1">
+                                                        <span class="delivery-code-ref">
+                                                            @if(!empty($pt->po_number))
+                                                                {{ $pt->po_number }} (DO: {{ $pt->reference_number ?? '-' }})
+                                                            @else
+                                                                {{ $pt->reference_number ?? '-' }}
+                                                            @endif
+                                                        </span>
+                                                        <span class="delivery-type pickup">Ambil</span>
+                                                    </div>
+                                                @endforeach
+
+                                                @foreach($shift->deliveryAssignments as $da)
+                                                    <div class="delivery-code mb-1">
+                                                        <span class="delivery-code-ref">
+                                                            {{ $da->salesOrder->so_number ?? '-' }}@if(!empty($da->do_number ?? $da->reference_number)) (DO: {{ $da->do_number ?? $da->reference_number }})@endif
+                                                        </span>
+                                                        <span class="delivery-type delivery">Kirim</span>
+                                                    </div>
+                                                @endforeach
                                             </div>
-                                        @endforeach
-                                        
-                                        @foreach($shift->deliveryAssignments as $da)
-                                            <div class="delivery-code mb-1">
-                                                <span class="delivery-code-ref">
-                                                    {{ $da->salesOrder->so_number ?? '-' }}@if(!empty($da->do_number ?? $da->reference_number)) (DO: {{ $da->do_number ?? $da->reference_number }})@endif
-                                                </span>
-                                                <span class="delivery-type delivery">Kirim</span>
-                                            </div>
-                                        @endforeach
-                                        
-                                        @if($shift->pickupTasks->isEmpty() && $shift->deliveryAssignments->isEmpty())
-                                            <span style="color:#94a3b8;">-</span>
-                                        @endif
-                                    </div>
+                                        </div>
+                                    @endif
                                 </td>
 
                                 <td>

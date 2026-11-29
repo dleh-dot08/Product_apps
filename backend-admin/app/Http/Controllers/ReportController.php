@@ -140,8 +140,8 @@ class ReportController extends Controller
             $sOdoStart = $s->start_odometer ?? 0;
             $sOdoEnd = $s->end_odometer ?? 0;
             if (isset($lastOdoByVehicle[$vId]) && $lastOdoByVehicle[$vId] > 0) {
-                if ((float) $sOdoStart !== (float) $lastOdoByVehicle[$vId]) {
-                    $odoWarningsByShiftId[$s->id] = 'Odo awal (' . number_format($sOdoStart, 0, ',', '.') . ') tidak sesuai odo akhir perjalanan sebelumnya (' . number_format($lastOdoByVehicle[$vId], 0, ',', '.') . ')';
+                if ((float) $sOdoStart < (float) $lastOdoByVehicle[$vId]) {
+                    $odoWarningsByShiftId[$s->id] = 'Odo awal (' . number_format($sOdoStart, 0, ',', '.') . ') lebih kecil dari odo akhir perjalanan sebelumnya (' . number_format($lastOdoByVehicle[$vId], 0, ',', '.') . ')';
                 }
             }
             if ($sOdoEnd > 0) {
@@ -756,8 +756,8 @@ class ReportController extends Controller
             $sOdoStart = $s->start_odometer ?? 0;
             $sOdoEnd = $s->end_odometer ?? 0;
             if (isset($lastOdoByVehicle[$vId]) && $lastOdoByVehicle[$vId] > 0) {
-                if ((float) $sOdoStart !== (float) $lastOdoByVehicle[$vId]) {
-                    $odoWarningsByShiftId[$s->id] = 'Odo awal (' . number_format($sOdoStart, 0, ',', '.') . ') tidak sesuai odo akhir perjalanan sebelumnya (' . number_format($lastOdoByVehicle[$vId], 0, ',', '.') . ')';
+                if ((float) $sOdoStart < (float) $lastOdoByVehicle[$vId]) {
+                    $odoWarningsByShiftId[$s->id] = 'Odo awal (' . number_format($sOdoStart, 0, ',', '.') . ') lebih kecil dari odo akhir perjalanan sebelumnya (' . number_format($lastOdoByVehicle[$vId], 0, ',', '.') . ')';
                 }
             }
             if ($sOdoEnd > 0) {

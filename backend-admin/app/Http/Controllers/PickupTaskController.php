@@ -183,7 +183,14 @@ class PickupTaskController extends Controller
         $allTasks = $this->getFilteredTugasList($request);
 
         $totalTasksCount = $allTasks->count();
-        $perPage = 10;
+        $requestedPerPage = request('per_page', 20);
+        if ($requestedPerPage === 'all') {
+            $perPage = max(1, $totalTasksCount);
+        } elseif (in_array((int) $requestedPerPage, [20, 50, 100, 200], true)) {
+            $perPage = (int) $requestedPerPage;
+        } else {
+            $perPage = 20;
+        }
         $currentPage = \Illuminate\Pagination\Paginator::resolveCurrentPage() ?: 1;
         $pagedTasks = $allTasks->slice(($currentPage - 1) * $perPage, $perPage)->all();
         
@@ -234,7 +241,12 @@ class PickupTaskController extends Controller
             });
         }
 
-        if ($request->filled('date')) {
+        if ($request->filled('date_from') && $request->filled('date_to')) {
+            $query->whereBetween('dispatch_date', [
+                \Carbon\Carbon::parse($request->date_from)->startOfDay(),
+                \Carbon\Carbon::parse($request->date_to)->endOfDay(),
+            ]);
+        } elseif ($request->filled('date')) {
             $query->whereDate('dispatch_date', $request->date);
         }
 
@@ -253,7 +265,16 @@ class PickupTaskController extends Controller
             }
         }
         
-        $assignmentsPaginated = $query->paginate(10)->withQueryString();
+        $requestedPerPage = request('per_page', 20);
+        if ($requestedPerPage === 'all') {
+            $perPage = max(1, (clone $query)->count());
+        } elseif (in_array((int) $requestedPerPage, [20, 50, 100, 200], true)) {
+            $perPage = (int) $requestedPerPage;
+        } else {
+            $perPage = 20;
+        }
+
+        $assignmentsPaginated = $query->paginate($perPage)->withQueryString();
         
         // Format to match view expectations if necessary
         $assignmentsPaginated->getCollection()->transform(function($manifest) {
@@ -318,7 +339,16 @@ class PickupTaskController extends Controller
             });
         }
 
-        $activeShifts = $query->orderBy('check_in_at', 'desc')->paginate(10);
+        $requestedPerPage = request('per_page', 20);
+        if ($requestedPerPage === 'all') {
+            $perPage = max(1, (clone $query)->count());
+        } elseif (in_array((int) $requestedPerPage, [20, 50, 100, 200], true)) {
+            $perPage = (int) $requestedPerPage;
+        } else {
+            $perPage = 20;
+        }
+
+        $activeShifts = $query->orderBy('check_in_at', 'desc')->paginate($perPage)->withQueryString();
             
         foreach ($activeShifts as $shift) {
             // Cek apakah ada tugas yang terhubung dengan shift ini
@@ -378,7 +408,12 @@ class PickupTaskController extends Controller
             });
         }
 
-        if ($request->filled('date')) {
+        if ($request->filled('date_from') && $request->filled('date_to')) {
+            $query->whereBetween('dispatch_date', [
+                \Carbon\Carbon::parse($request->date_from)->startOfDay(),
+                \Carbon\Carbon::parse($request->date_to)->endOfDay(),
+            ]);
+        } elseif ($request->filled('date')) {
             $query->whereDate('dispatch_date', $request->date);
         }
 

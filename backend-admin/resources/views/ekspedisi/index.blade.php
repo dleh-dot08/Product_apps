@@ -331,102 +331,76 @@
         @endif
 
         <!-- BANNER HEADER -->
-        <div class="dashboard-banner mb-4">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
-                <div>
-                    <span class="banner-badge">
-                        <i class="fa-solid fa-plane-departure"></i> LOGISTIK & DISTRIBUSI (3PL)
-                    </span>
-                    <h1 class="banner-title">Monitoring Pengiriman Ekspedisi</h1>
-                    <p class="text-muted mb-0 small mt-1">
-                        Pencatatan resi, sync SO/PO otomatis, multi-item barang, tracking rute pengiriman ke pelanggan melalui ekspedisi luar & kargo.
-                    </p>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('ekspedisi.vendors.index') }}" class="btn btn-outline-primary d-flex align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm fw-bold">
-                        <i class="fa-solid fa-handshake"></i>
-                        <span>Master Vendor</span>
-                    </a>
-                    @if(auth()->user()->hasPermission('Create Ekspedisi'))
-                    <button type="button" class="btn btn-primary d-flex align-items-center gap-2 px-3 py-2 rounded-3 shadow-sm fw-bold" data-bs-toggle="modal" data-bs-target="#createExpeditionModal">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>Input Ekspedisi Baru</span>
-                    </button>
-                    @endif
-                </div>
+        <div class="hero">
+            <div>
+                <div class="eyebrow">FLEET OPERATIONS / THIRD PARTY LOGISTICS</div>
+                <h1>Monitoring Pengiriman Ekspedisi</h1>
+                <p>Resi, sinkronisasi SO/PO, muatan, biaya dan tracking vendor.</p>
+            </div>
+            <div class="hero-actions">
+                <a href="{{ route('ekspedisi.vendors.index') }}" class="btn btn-sm px-3 py-2 fw-semibold" style="background:#24496f; color:#fff; border-color:#527ba8;">
+                    <i class="fa-solid fa-handshake me-1"></i> Master Vendor
+                </a>
+                @if(auth()->user()->hasPermission('Create Ekspedisi'))
+                <button type="button" class="btn btn-primary btn-sm px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#createExpeditionModal" style="background:#2977f5; border-color:#2977f5;">
+                    <i class="fa-solid fa-plus me-1"></i> Input Ekspedisi Baru
+                </button>
+                @endif
             </div>
         </div>
 
         <!-- KPI SUMMARY CARDS -->
-        <div class="row g-3 mb-4">
-            <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card premium-card border-0 shadow-sm text-white" style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);">
-                    <div class="card-body p-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <span class="text-white-50 small fw-bold text-uppercase tracking-wider">Dalam Perjalanan</span>
-                                <h3 class="fw-extrabold mb-0 mt-1 text-white">{{ number_format($stats['total_active']) }}</h3>
-                                <div class="small text-white-50 mt-1">Status On Delivery</div>
-                            </div>
-                            <div class="premium-icon-box">
-                                <i class="fa-solid fa-truck-fast fs-4 text-white"></i>
-                            </div>
-                        </div>
-                    </div>
+        <section class="kpis">
+            <article class="kpi" style="--accent: var(--blue);">
+                <div class="kpi-head">
+                    <span class="tile-icon"><i class="fa-solid fa-truck-fast"></i></span>
+                    <span class="kpi-label">Dalam perjalanan</span>
                 </div>
-            </div>
+                <div class="value">{{ number_format($stats['total_active']) }}</div>
+                <small>Status On Delivery</small>
+            </article>
 
-            <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card premium-card border-0 shadow-sm text-white" style="background: linear-gradient(135deg, #10b981 0%, #047857 100%);">
-                    <div class="card-body p-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <span class="text-white-50 small fw-bold text-uppercase tracking-wider">Telah Terkirim</span>
-                                <h3 class="fw-extrabold mb-0 mt-1 text-white">{{ number_format($stats['total_delivered']) }}</h3>
-                                <div class="small text-white-50 mt-1">POD Tiba di Tujuan</div>
-                            </div>
-                            <div class="premium-icon-box">
-                                <i class="fa-solid fa-circle-check fs-4 text-white"></i>
-                            </div>
-                        </div>
-                    </div>
+            <article class="kpi" style="--accent: var(--green);">
+                <div class="kpi-head">
+                    <span class="tile-icon" style="background: color-mix(in srgb, var(--green) 12%, var(--panel));"><i class="fa-solid fa-circle-check"></i></span>
+                    <span class="kpi-label">Telah terkirim</span>
                 </div>
-            </div>
+                <div class="value">{{ number_format($stats['total_delivered']) }}</div>
+                <small>POD tiba di tujuan</small>
+            </article>
 
-            <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card premium-card border-0 shadow-sm text-white" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);">
-                    <div class="card-body p-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <span class="text-white-50 small fw-bold text-uppercase tracking-wider">Total Muatan</span>
-                                <h3 class="fw-extrabold mb-0 mt-1 text-white">{{ number_format($stats['total_colli']) }} <small class="fs-6 fw-normal">Koli</small></h3>
-                                <div class="small text-white-50 mt-1">Akumulasi Barang Kirim</div>
-                            </div>
-                            <div class="premium-icon-box">
-                                <i class="fa-solid fa-boxes-stacked fs-4 text-white"></i>
-                            </div>
-                        </div>
-                    </div>
+            <article class="kpi" style="--accent: var(--purple);">
+                <div class="kpi-head">
+                    <span class="tile-icon" style="background: color-mix(in srgb, var(--purple) 12%, var(--panel));"><i class="fa-solid fa-boxes-stacked"></i></span>
+                    <span class="kpi-label">Total muatan</span>
                 </div>
-            </div>
+                <div class="value">{{ number_format($stats['total_colli']) }} Koli</div>
+                <small>Akumulasi barang kirim</small>
+            </article>
 
-            <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card premium-card border-0 shadow-sm text-white" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
-                    <div class="card-body p-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <span class="text-white-50 small fw-bold text-uppercase tracking-wider">Total Biaya Ongkir</span>
-                                <h3 class="fw-extrabold mb-0 mt-1 text-white">Rp {{ number_format($stats['total_cost'], 0, ',', '.') }}</h3>
-                                <div class="small text-white-50 mt-1">Biaya Vendor 3PL</div>
-                            </div>
-                            <div class="premium-icon-box">
-                                <i class="fa-solid fa-money-bill-wave fs-4 text-white"></i>
-                            </div>
-                        </div>
-                    </div>
+            <article class="kpi" style="--accent: var(--orange);">
+                <div class="kpi-head">
+                    <span class="tile-icon" style="background: color-mix(in srgb, var(--orange) 12%, var(--panel));"><i class="fa-solid fa-wallet"></i></span>
+                    <span class="kpi-label">Total biaya ongkir</span>
                 </div>
-            </div>
-        </div>
+                <div class="value money">Rp {{ number_format($stats['total_cost'], 0, ',', '.') }}</div>
+                <small>Biaya vendor 3PL</small>
+            </article>
+        </section>
+
+        <style>
+            .data-card .table { font-size: 12px; }
+            .data-card .table thead th { font-size: 10px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); background: var(--soft); white-space: nowrap; padding: 11px 12px; }
+            .data-card .table tbody td { padding: 12px; vertical-align: middle; }
+            .data-card .table tbody td .btn, .data-card .table tbody td .badge { white-space: nowrap; }
+            .data-card .table tbody td:first-child { min-width: 185px; }
+            .data-card .table tbody td:first-child .d-flex { flex-wrap: wrap; gap: 6px !important; }
+            .data-card .table tbody td:nth-child(6),
+            .data-card .table tbody td:nth-child(7),
+            .data-card .table tbody td:nth-child(8),
+            .data-card .table tbody td:nth-child(9),
+            .data-card .table tbody td:nth-child(10) { white-space: nowrap; }
+        </style>
 
         <!-- FILTER & DATA TABLE CARD -->
         <div class="card data-card border-0 shadow-sm mb-4">
