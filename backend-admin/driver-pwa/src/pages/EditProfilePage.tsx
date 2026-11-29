@@ -1,7 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 import { Eye, EyeOff, Lock, Mail, Save, ShieldCheck, User, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { DriverProfile, ProfileUpdate, ProfileShell, readCachedProfile, useProfilePreferences } from './ProfileShared';
+import { type DriverProfile, type ProfileUpdate, ProfileShell, readCachedProfile, useProfilePreferences } from './ProfileShared';
 
 export interface EditProfilePageProps {
   profile?: DriverProfile;

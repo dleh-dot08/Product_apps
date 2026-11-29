@@ -1,7 +1,7 @@
 import React from 'react';
 import { Moon, Sun, Type, Minus, Plus, RotateCcw, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { ProfilePreferences, ProfileShell, useProfilePreferences } from './ProfileShared';
+import { type ProfilePreferences, ProfileShell, useProfilePreferences } from './ProfileShared';
 
 export function AccountSettingsContent({preferences}:{preferences:ProfilePreferences}) {
   const {theme,textSize,setTheme,setTextSize}=preferences;
