@@ -455,19 +455,11 @@
     </style>
 
     <main class="task-dashboard">
-        <section class="td-header">
-            <div class="td-header-content">
-                <div>
-                    <span class="td-eyebrow">
-                        <i class="fa-solid fa-list-check"></i>
-                        AQPA Task Center
-                    </span>
-                    <h1 class="td-title">Daftar Tugas Operasional</h1>
-                    <p class="td-subtitle">
-                        Pantau pekerjaan Packaging dan Delivery dalam satu halaman,
-                        mulai dari tugas baru, proses pengerjaan, review, hingga selesai.
-                    </p>
-                </div>
+        <section class="hero">
+            <div>
+                <div class="eyebrow">FLEET OPERATIONS / TASK CENTER</div>
+                <h1>Daftar Tugas Operasional</h1>
+                <p>Pantau pekerjaan Packaging dan Delivery dalam satu halaman, mulai dari tugas baru hingga selesai.</p>
             </div>
         </section>
 

@@ -97,28 +97,108 @@
         @media (max-width: 767.98px) { .hero-panel{padding:20px; border-radius:18px;} }
     </style>
 
-    <div class="hero-panel mb-4">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center position-relative w-100" style="z-index:2;">
-            <div class="hero-copy">
-                <span class="hero-kicker"><i class="fa-solid fa-satellite-dish me-2 animate-pulse"></i> Tracker Aktif</span>
-                <h1 class="hero-title"><i class="fa-solid fa-map-location-dot text-orange me-2" style="color: #ea580c;"></i>Live Map: Find Driver</h1>
-                <p class="hero-subtitle">Pantau lokasi real-time driver yang sedang aktif bertugas di lapangan.</p>
-            </div>
-            <div class="hero-visual" aria-hidden="true">
-                <div class="hero-city"><span></span><span></span><span></span><span></span><span></span></div>
-                <div class="hero-truck"><i class="fa-solid fa-map-pin"></i></div>
-                <div class="hero-boxes"><span></span><span></span><span></span></div>
-            </div>
+    <div class="hero">
+        <div>
+            <div class="eyebrow">FLEET OPERATIONS / LIVE TRACKING</div>
+            <h1>Find Driver</h1>
+            <p>Pantau lokasi dan kondisi driver aktif dalam satu workspace.</p>
+        </div>
+        <div class="hero-actions">
+            <button type="button" class="btn btn-primary btn-sm px-3 py-2 fw-semibold" onclick="window.location.reload()" style="background:#2977f5; border-color:#2977f5;">
+                <i class="fa-solid fa-rotate-right me-1"></i> Refresh
+            </button>
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-12">
-            <div class="card border-0 map-container">
+    @php
+        $activeShifts = \App\Models\Shift::with(['driver', 'vehicle', 'pickupTasks', 'deliveryAssignments.salesOrder'])
+            ->whereNull('check_out_at')
+            ->latest('check_in_at')
+            ->get();
+    @endphp
+
+    <div class="row g-3">
+        <!-- 20% Left: Active Driver List -->
+        <div class="col-12 col-lg-3">
+            <div class="panel p-3 h-100 d-flex flex-column" style="max-height: 70vh;">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h2 class="mb-0" style="font-size: 14px; font-weight: 700;">Driver Aktif</h2>
+                    <span class="tag blue">{{ $activeShifts->count() }} aktif</span>
+                </div>
+                <div class="mb-2">
+                    <input type="text" id="findDriverSearch" class="form-control form-control-sm" placeholder="Cari driver / plat…" style="height: 34px; border-color: var(--line); background: var(--soft); color: var(--ink); border-radius: 7px;">
+                </div>
+                <div class="overflow-auto flex-grow-1 d-grid gap-2 align-content-start" id="activeDriverList">
+                    @forelse($activeShifts as $shift)
+                        @php
+                            $dName = $shift->driver->full_name ?? $shift->driver->name ?? 'Driver';
+                            $vPlate = $shift->vehicle->plate_number ?? '-';
+                            $vName = $shift->vehicle->name ?? 'Kendaraan';
+                            $tasks = $shift->pickupTasks->map(fn($t) => [
+                                'ref' => $t->reference_number ?? 'PCK',
+                                'status' => $t->status,
+                            ])->concat($shift->deliveryAssignments->map(fn($t) => [
+                                'ref' => $t->salesOrder->so_number ?? 'DLV',
+                                'status' => $t->status,
+                            ]));
+                        @endphp
+                        <div class="p-2 rounded-3 border driver-card-item" data-search="{{ strtolower($dName . ' ' . $vPlate . ' ' . $vName) }}" style="background: var(--soft); border-color: var(--line) !important;">
+                            <div class="d-flex align-items-center justify-content-between gap-2" data-bs-toggle="collapse" data-bs-target="#fd-tasks-{{ $shift->id }}" style="cursor: pointer;">
+                                <div class="d-flex align-items-center gap-2 min-w-0">
+                                    <span style="width: 28px; height: 28px; border-radius: 50%; background: #204a7b; color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex: none;">
+                                        {{ strtoupper(mb_substr($dName, 0, 1)) }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="fw-bold text-truncate" style="font-size: 12px; color: var(--ink);">{{ $dName }}</div>
+                                        <div class="text-truncate" style="font-size: 10.5px; color: var(--blue); font-weight: 600;">
+                                            <i class="fa-solid fa-truck me-1"></i>{{ $vPlate }} · {{ $vName }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-down" style="font-size: 10px; color: var(--muted);"></i>
+                            </div>
+                            <div id="fd-tasks-{{ $shift->id }}" class="collapse mt-2 pt-2 border-top" style="border-color: var(--line) !important;">
+                                @forelse($tasks as $t)
+                                    @php
+                                        $st = $t['status'];
+                                        $stLabel = in_array($st, ['delivered', 'completed']) ? 'Selesai' : (in_array($st, ['on_route', 'arrived']) ? 'Berjalan' : 'Menunggu');
+                                        $stClass = $stLabel === 'Selesai' ? 'good' : ($stLabel === 'Berjalan' ? 'blue' : 'wait');
+                                    @endphp
+                                    <div class="d-flex align-items-center justify-content-between py-1" style="font-size: 11px;">
+                                        <span class="fw-semibold text-truncate" style="color: var(--ink);">{{ $t['ref'] }}</span>
+                                        <span class="tag {{ $stClass }}">{{ $stLabel }}</span>
+                                    </div>
+                                @empty
+                                    <div style="font-size: 11px; color: var(--muted);">Belum ada tugas.</div>
+                                @endforelse
+                            </div>
+                        </div>
+                    @empty
+                        <div class="text-center py-4" style="color: var(--muted); font-size: 12px;">
+                            <i class="fa-solid fa-truck mb-2 d-block" style="font-size: 20px; color: var(--blue);"></i>
+                            Belum ada driver aktif saat ini.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
+        <!-- 80% Right: Live Track Map -->
+        <div class="col-12 col-lg-9">
+            <div class="panel p-0 overflow-hidden map-container">
                 <div id="driverMap" style="width: 100%; height: 100%;"></div>
             </div>
         </div>
     </div>
+
+    <script>
+        document.getElementById('findDriverSearch')?.addEventListener('input', function () {
+            const q = this.value.trim().toLowerCase();
+            document.querySelectorAll('.driver-card-item').forEach(el => {
+                el.style.display = el.dataset.search.includes(q) ? '' : 'none';
+            });
+        });
+    </script>
 
     <!-- Tambahkan JS Leaflet -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>

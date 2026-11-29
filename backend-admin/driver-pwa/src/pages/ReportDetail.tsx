@@ -1,233 +1,74 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, 
-  FileText, 
-  Calendar, 
-  MapPin, 
-  Truck, 
-  Clock, 
-  Plus, 
-  X, 
-  Loader2, 
-  Camera, 
-  AlertCircle 
-} from 'lucide-react';
-import api from '../services/api';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, Calendar, CheckCircle2, ChevronRight, ClipboardList, Clock, FileText, FolderOpen, LayoutDashboard, Loader2, MapPin, Package, Plus, Receipt, Truck, User, Wallet } from 'lucide-react';
+import { BottomNav } from '../components/BottomNav';
+import { ReportHeader, reportStatus, reportText, useReportTheme } from './Reports';
+import type { ReportId, ReportSummary } from './Reports';
+import './DriverReports.css';
 
-export const ReportDetailPage: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+export interface ReportTask { id: ReportId; reference?: string | null; type?: string | null; destination?: string | null; status?: string | null; }
+export interface ReportExpense { id: ReportId; category?: string | null; amount?: number | null; notes?: string | null; }
+export interface ReportDocument { id: ReportId; title: string; description?: string | null; }
+export interface ReportDetail extends ReportSummary {
+  vehicleName?: string | null;
+  tasks?: readonly ReportTask[] | null;
+  expenses?: readonly ReportExpense[] | null;
+  documents?: readonly ReportDocument[] | null;
+  totalExpenses?: number | null;
+}
+export type OperationKind = 'departure' | 'handover' | 'closing';
+export interface ReportDetailPageProps {
+  report?: ReportDetail | null;
+  loading?: boolean;
+  error?: string | null;
+  onBack?: () => void;
+  onRefresh?: () => void;
+  onOpenTask?: (id: ReportId) => void;
+  onOpenOperation?: (kind: OperationKind) => void;
+  onUploadFinance?: () => void;
+  onOpenDocument?: (id: ReportId) => void;
+  children?: React.ReactNode;
+}
+const TABS = [{id:'overview',label:'Ringkasan',Icon:LayoutDashboard},{id:'operations',label:'Operasional',Icon:Truck},{id:'finance',label:'Keuangan',Icon:Wallet},{id:'docs',label:'Dokumen',Icon:FolderOpen}] as const;
+const OPERATIONS = [{id:'departure',number:'01',title:'Laporan Keberangkatan',description:'Informasi clock-in dan keberangkatan',Icon:Truck,tone:'blue'},{id:'handover',number:'02',title:'Laporan Serah Terima',description:'Pilih tugas untuk serah terima / bukti',Icon:Package,tone:'amber'},{id:'closing',number:'03',title:'Laporan Penutup',description:'Informasi kepulangan dan odometer akhir',Icon:ClipboardList,tone:'green'}] as const;
+const rupiah = (v: number | null | undefined) => v == null || !Number.isFinite(v) ? '—' : new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(v);
+
+export const ReportDetailPage: React.FC<ReportDetailPageProps> = ({report,loading=false,error,onBack,onRefresh,onOpenTask,onOpenOperation,onUploadFinance,onOpenDocument,children}) => {
   const navigate = useNavigate();
-
-  const [manifest, setManifest] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
-  const [submittingExpense, setSubmittingExpense] = useState(false);
-
-  // Expense form
-  const [expenseData, setExpenseData] = useState({
-    category: 'BBM',
-    amount: '',
-    notes: '',
-    receipt: null as File | null,
-  });
-
-  const fetchManifest = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get(`/driver/manifests/${id}`);
-      if (res.data?.data) {
-        setManifest(res.data.data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch manifest', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchManifest();
-  }, [id]);
-
-  const handleAddExpense = async () => {
-    if (!expenseData.amount) {
-      alert('Harap masukkan nominal biaya');
-      return;
-    }
-
-    setSubmittingExpense(true);
-    try {
-      const formData = new FormData();
-      formData.append('category', expenseData.category);
-      formData.append('amount', expenseData.amount);
-      if (expenseData.notes) formData.append('notes', expenseData.notes);
-      if (expenseData.receipt) formData.append('receipt', expenseData.receipt);
-
-      await api.post(`/manifests/${id}/expenses`, formData);
-      setIsExpenseModalOpen(false);
-      setExpenseData({ category: 'BBM', amount: '', notes: '', receipt: null });
-      fetchManifest();
-      alert('Pengeluaran berhasil ditambahkan ke laporan!');
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Gagal menambahkan pengeluaran');
-    } finally {
-      setSubmittingExpense(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4">
-        <Loader2 className="w-8 h-8 animate-spin text-[#0756C6]" />
-        <p className="text-xs text-slate-500 mt-2 font-medium">Memuat detail laporan...</p>
-      </div>
-    );
-  }
-
-  if (!manifest) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4">
-        <AlertCircle className="w-10 h-10 text-rose-500" />
-        <p className="text-sm font-bold text-slate-800 mt-2">Laporan Tidak Ditemukan</p>
-        <button
-          onClick={() => navigate('/reports')}
-          className="mt-4 px-4 py-2 bg-[#0756C6] text-white text-xs font-bold rounded-xl"
-        >
-          Kembali ke Daftar Laporan
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between max-w-md mx-auto relative shadow-2xl pb-16">
-      {/* Header */}
-      <header className="bg-[#0756C6] text-white px-4 py-3.5 sticky top-0 z-30 shadow-sm flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <button onClick={() => navigate('/reports')} className="p-1 text-white hover:bg-white/10 rounded-lg">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div>
-            <h1 className="font-mono font-bold text-sm leading-tight">
-              {manifest.manifest_number || `DO-${manifest.id}`}
-            </h1>
-            <p className="text-[10px] text-sky-200">Detail Dokumen Manifest</p>
-          </div>
+  const {theme,toggleTheme} = useReportTheme();
+  const [tab,setTab] = useState<(typeof TABS)[number]['id']>('overview');
+  const badge = reportStatus(report?.assignmentStatus);
+  const tasks = report?.tasks;
+  const expenses = report?.expenses;
+  const documents = report?.documents;
+  const completed = tasks?.filter(t=>reportStatus(t.status).tone==='green').length;
+  const expenseTotal = report?.totalExpenses ?? (expenses && expenses.every(e=>e.amount!=null && Number.isFinite(e.amount)) ? expenses.reduce((sum,e)=>sum+(e.amount as number),0) : null);
+  const back = onBack ?? (()=>navigate(-1));
+  return <div className="aqr aqr-detail-page" data-aqr-theme={theme}>
+    <ReportHeader theme={theme} toggleTheme={toggleTheme} title="Detail Laporan" onBack={back} onRefresh={onRefresh}/>
+    <main className="aqr-main">
+      {loading?<div className="aqr-panel aqr-empty" role="status"><Loader2 className="aqr-spin"/><p>Memuat detail laporan...</p></div>:error?<div className="aqr-panel aqr-empty" role="alert"><AlertCircle/><h2>Detail tidak dapat dimuat</h2><p>{error}</p>{onRefresh&&<button className="aqr-button aqr-secondary" onClick={onRefresh}>Coba lagi</button>}</div>:!report?<div className="aqr-panel aqr-empty"><FileText/><h2>{report===null?'Laporan tidak ditemukan':'Data detail belum terhubung'}</h2><button className="aqr-button aqr-secondary" onClick={back}>Kembali</button></div>:<>
+        <section className="aqr-cockpit aqr-control">
+          <div className="aqr-cockpit-head"><span><FileText/> REPORT CONTROL</span><span className="aqr-status" data-tone={badge.tone}>{badge.label}</span></div>
+          <div className="aqr-control-ref"><small>NOMOR PENUGASAN</small><h1>{reportText(report.reference)}</h1></div>
+          <div className="aqr-crew"><div><span className="aqr-crew-icon"><Truck/></span><span><small>KENDARAAN</small><strong>{reportText(report.vehiclePlate)}</strong>{report.vehicleName&&<small>{report.vehicleName}</small>}</span></div><div><span className="aqr-crew-icon"><User/></span><span><small>DRIVER</small><strong>{reportText(report.driverName)}</strong></span></div></div>
+          <div className="aqr-assignment-date"><Calendar/><span><small>Tanggal penugasan</small><strong>{reportText(report.assignmentDateLabel)}</strong></span><span className="aqr-date-time"><Clock/>{reportText(report.assignmentTimeLabel)}</span></div>
+        </section>
+        <section className="aqr-panel aqr-kpis" aria-label="Ringkasan tugas">{[{label:'Penugasan',value:tasks?.length,Icon:ClipboardList,tone:'blue'},{label:'Titik tujuan',value:report.destinationCount,Icon:MapPin,tone:'purple'},{label:'Tugas selesai',value:completed,Icon:CheckCircle2,tone:'green'}].map(({label,value,Icon,tone})=><div key={label} data-tone={tone}><Icon/><strong>{reportText(value)}</strong><small>{label}</small></div>)}</section>
+        <nav className="aqr-tabs" aria-label="Bagian laporan">{TABS.map(({id,label,Icon})=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}><Icon/>{label}</button>)}</nav>
+        <div className="aqr-detail-content" data-tab={tab}>
+          {tab==='overview'&&<section className="aqr-section"><div className="aqr-section-head"><h2>Daftar tugas</h2><small>{tasks==null?'—':`${tasks.length} Penugasan`}</small></div>
+            {tasks==null?<div className="aqr-panel aqr-inline-empty">Data tugas belum tersedia.</div>:tasks.length===0?<div className="aqr-panel aqr-inline-empty">Tidak ada tugas pada penugasan ini.</div>:tasks.map(task=>{const status=reportStatus(task.status);return <article className="aqr-panel aqr-task" key={task.id}><div className="aqr-task-head"><span className="aqr-status" data-tone="blue">{reportText(task.type)}</span><span className="aqr-status" data-tone={status.tone}>{status.label}</span></div><div><small>{reportText(task.reference)}</small><h3>{reportText(task.destination)}</h3></div>{onOpenTask&&<div className="aqr-task-footer"><button className="aqr-button aqr-soft-button" type="button" onClick={()=>onOpenTask(task.id)}>Detail Tugas <ChevronRight/></button></div>}</article>})}
+          </section>}
+          {(tab==='overview'||tab==='operations')&&<section className="aqr-section"><div className="aqr-section-head"><h2>Laporan operasional</h2><small>3 Jenis laporan</small></div>{OPERATIONS.map(({id,number,title,description,Icon,tone})=><button className="aqr-panel aqr-operation" type="button" key={id} onClick={()=>onOpenOperation?.(id)} disabled={!onOpenOperation}><span className="aqr-operation-icon" data-tone={tone}><Icon/></span><span className="aqr-operation-text"><small data-tone={tone}>REPORT {number}</small><strong>{title}</strong><span>{description}</span></span><ChevronRight className="aqr-chevron"/></button>)}</section>}
+          {(tab==='overview'||tab==='finance')&&<section className="aqr-section"><div className="aqr-section-head"><h2>Laporan keuangan</h2></div><div className="aqr-panel aqr-finance"><div className="aqr-finance-total"><span className="aqr-operation-icon" data-tone="purple"><Wallet/></span><div><small>Total pengeluaran tercatat</small><strong>{rupiah(expenseTotal)}</strong></div></div>
+            {expenses==null?<div className="aqr-finance-empty"><Receipt/><strong>Data pengeluaran belum tersedia</strong><p>Informasi biaya belum diterima dari sumber data.</p></div>:expenses.length===0?<div className="aqr-finance-empty"><Receipt/><strong>Belum ada pengeluaran</strong><p>Bukti pengeluaran akan ditampilkan di sini.</p></div>:<div className="aqr-expenses">{expenses.map(e=><div key={e.id}><span><strong>{reportText(e.category)}</strong><small>{reportText(e.notes)}</small></span><strong>{rupiah(e.amount)}</strong></div>)}</div>}
+            <button type="button" className="aqr-button aqr-soft-button aqr-full" onClick={onUploadFinance} disabled={!onUploadFinance}><Plus/> Upload Keuangan</button></div></section>}
+          {tab==='docs'&&<section className="aqr-section"><div className="aqr-section-head"><h2>Dokumentasi laporan</h2></div><div className="aqr-panel aqr-document-panel">{documents==null||documents.length===0?<div className="aqr-finance-empty"><FolderOpen/><strong>{documents==null?'Data dokumen belum tersedia':'Belum ada dokumen'}</strong><p>Dokumen dan bukti yang diterima akan tampil di sini.</p></div>:documents.map(d=><button className="aqr-document" type="button" key={d.id} disabled={!onOpenDocument} onClick={()=>onOpenDocument?.(d.id)}><span className="aqr-type-icon"><FileText/></span><span><strong>{d.title}</strong><small>{reportText(d.description)}</small></span><ChevronRight/></button>)}</div></section>}
         </div>
-        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 border border-white/20">
-          {manifest.status || 'Aktif'}
-        </span>
-      </header>
-
-      {/* Main Content */}
-      <main className="p-4 space-y-4">
-        {/* Info Card */}
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3 text-xs">
-          <h4 className="font-bold text-slate-700 uppercase tracking-wide border-b border-slate-100 pb-2">
-            Informasi Perjalanan
-          </h4>
-          <div className="grid grid-cols-2 gap-3 text-[11px]">
-            <div>
-              <span className="text-slate-400 block font-medium">Tanggal Dispatch</span>
-              <p className="font-bold text-slate-800 mt-0.5">{manifest.dispatch_date || manifest.work_date || '-'}</p>
-            </div>
-            <div>
-              <span className="text-slate-400 block font-medium">Kendaraan</span>
-              <p className="font-bold text-slate-800 mt-0.5">{manifest.vehicle_plate_number || '-'}</p>
-            </div>
-            <div className="col-span-2">
-              <span className="text-slate-400 block font-medium">Rute Operasional</span>
-              <p className="font-bold text-slate-800 mt-0.5">{manifest.from || 'Gudang'} &rarr; {manifest.to || 'Tujuan'}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* List Pengeluaran Manifest */}
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wide">Daftar Pengeluaran</h4>
-            <button
-              onClick={() => setIsExpenseModalOpen(true)}
-              className="px-2.5 py-1 bg-sky-50 text-[#0756C6] font-bold text-[11px] rounded-lg border border-sky-100 flex items-center gap-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Biaya</span>
-            </button>
-          </div>
-
-          {manifest.expenses && manifest.expenses.length > 0 ? (
-            <div className="divide-y divide-slate-100 text-xs">
-              {manifest.expenses.map((exp: any, i: number) => (
-                <div key={i} className="py-2.5 flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-slate-800">{exp.category}</p>
-                    <p className="text-[10px] text-slate-400">{exp.notes || 'Biaya operasional perjalanan'}</p>
-                  </div>
-                  <span className="font-bold text-slate-700">Rp {Number(exp.amount).toLocaleString('id-ID')}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-[11px] text-slate-400 py-2">Belum ada pengeluaran yang dicatat di manifest ini.</p>
-          )}
-        </div>
-      </main>
-
-      {/* Modal Add Expense */}
-      {isExpenseModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b pb-2">
-              <h3 className="font-bold text-sm text-slate-800">Tambah Biaya Manifest</h3>
-              <button onClick={() => setIsExpenseModalOpen(false)}><X className="w-4 h-4 text-slate-400" /></button>
-            </div>
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="font-bold text-slate-600 mb-1 block">Kategori</label>
-                <select
-                  value={expenseData.category}
-                  onChange={e => setExpenseData(prev => ({ ...prev, category: e.target.value }))}
-                  className="w-full px-3 py-2 bg-slate-50 border rounded-xl"
-                >
-                  <option value="BBM">BBM</option>
-                  <option value="Tol">Tol</option>
-                  <option value="Parkir">Parkir</option>
-                  <option value="Tambal Ban">Tambal Ban</option>
-                  <option value="Lainnya">Lainnya</option>
-                </select>
-              </div>
-              <div>
-                <label className="font-bold text-slate-600 mb-1 block">Nominal (Rp) *</label>
-                <input
-                  type="number"
-                  placeholder="50000"
-                  value={expenseData.amount}
-                  onChange={e => setExpenseData(prev => ({ ...prev, amount: e.target.value }))}
-                  className="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold"
-                />
-              </div>
-              <div>
-                <label className="font-bold text-slate-600 mb-1 block">Foto Bukti / Struk</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={e => e.target.files && setExpenseData(prev => ({ ...prev, receipt: e.target.files![0] }))}
-                  className="text-xs"
-                />
-              </div>
-            </div>
-            <button
-              disabled={submittingExpense}
-              onClick={handleAddExpense}
-              className="w-full py-3 bg-[#0756C6] text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2"
-            >
-              {submittingExpense && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>Simpan Pengeluaran</span>
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+      </>}
+    </main>
+    <div className="aqr-bottom-nav"><BottomNav/></div>
+    {children}
+  </div>;
 };

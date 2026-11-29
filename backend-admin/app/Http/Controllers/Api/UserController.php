@@ -99,7 +99,7 @@ class UserController extends Controller
         ]);
 
         $user = $request->user();
-        $user->expo_push_token = $request->token;
+        $user->web_push_subscription = $request->token;
         $user->save();
 
         return response()->json([

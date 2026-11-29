@@ -1,43 +1,42 @@
 <x-app-layout>
     <style>
         :root {
-            --logistics-primary: #2563eb;
+            --logistics-primary: #145bd4;
             --logistics-primary-hover: #1d4ed8;
-            --logistics-orange: #f59e0b;
-            --logistics-green: #10b981;
-            --logistics-bg-light: #f8fafc;
-            --logistics-border: #e2e8f0;
-            --logistics-text-main: #0f172a;
-            --logistics-text-muted: #64748b;
-        }
-
-        body {
-            background-color: #f1f5f9;
+            --logistics-orange: var(--orange);
+            --logistics-green: var(--green);
+            --logistics-bg-light: var(--soft);
+            --logistics-border: var(--line);
+            --logistics-text-main: var(--ink);
+            --logistics-text-muted: var(--muted);
         }
 
         .logistics-header-card {
-            background: #ffffff;
-            border-radius: 1rem;
-            padding: 1.5rem 1.75rem;
-            border: 1px solid var(--logistics-border);
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+            background: radial-gradient(circle at 92% 18%, rgba(56, 189, 248, 0.12), transparent 42%), var(--panel);
+            border-radius: 14px;
+            padding: 22px 24px;
+            border: 1px solid var(--line);
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
             margin-bottom: 1.5rem;
         }
 
         html[data-bs-theme="dark"] .logistics-header-card {
-            background: #1e293b;
-            border-color: #334155;
+            background: radial-gradient(circle at 92% 18%, rgba(56, 189, 248, 0.12), transparent 42%), var(--panel);
+            border-color: var(--line);
         }
 
         .header-title-box h1 {
-            font-size: 1.6rem;
+            font-size: 16px !important;
             font-weight: 800;
-            color: var(--logistics-text-main);
+            color: var(--blue);
             letter-spacing: -0.02em;
             margin: 0;
             display: flex;
             align-items: center;
             gap: 0.75rem;
+        }
+        .card, .table, .table td, .table th {
+            font-size: 11px !important;
         }
 
         html[data-bs-theme="dark"] .header-title-box h1 {

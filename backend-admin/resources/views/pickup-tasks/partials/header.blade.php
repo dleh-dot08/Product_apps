@@ -31,13 +31,11 @@
 
         .pickup-page {
             min-height: 100vh;
-            background:
-                radial-gradient(circle at top right, rgba(249, 115, 22, .08), transparent 25%),
-                linear-gradient(180deg, #fffaf6 0%, #f8fafc 260px, #f8fafc 100%);
+            background: transparent;
         }
 
         html[data-bs-theme="dark"] .pickup-page {
-            background: radial-gradient(circle at top right, rgba(249, 115, 22, .12), transparent 26%), #2b2f32;
+            background: transparent;
         }
 
         .page-shell {
@@ -507,31 +505,24 @@
     <div class="pickup-page py-4">
         <div class="container-fluid page-shell">
             <!-- Header -->
-            <div class="hero-panel mb-4">
-                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center position-relative w-100" style="z-index:2;">
-                    <div class="hero-copy">
-                        <span class="hero-kicker"><i class="fa-solid fa-route"></i> Operasional Driver</span>
-                        <h1 class="hero-title"><i class="fa-solid fa-truck-fast text-orange me-2"></i>Tugas Driver & Pickup</h1>
-                        <p class="hero-subtitle">Kelola pickup, delivery, status perjalanan, driver, dan kendaraan dari satu halaman.</p>
-                    </div>
-                    <div class="hero-visual" aria-hidden="true">
-                        <div class="hero-city"><span></span><span></span><span></span><span></span><span></span></div>
-                        <div class="hero-truck"><i class="fa-solid fa-truck"></i></div>
-                        <div class="hero-boxes"><span></span><span></span><span></span></div>
-                    </div>
-                    <div class="hero-actions d-flex gap-2">
-                        @if(auth()->user()->hasPermission('Create Tugas'))
-                        <button type="button" class="btn btn-orange rounded-3 px-4 py-2 fw-bold" onclick="window.openTaskModal('create')">
-                            <i class="fa-solid fa-plus me-2"></i>Buat Tugas
-                        </button>
-                        @endif
-                        
-                        @if(auth()->user()->hasPermission('Create Penugasan'))
-                        <button type="button" class="btn btn-primary rounded-3 px-4 py-2 fw-bold" onclick="window.openAssignmentModal('create')">
-                            <i class="fa-solid fa-clipboard-check me-2"></i>Tambah Penugasan
-                        </button>
-                        @endif
-                    </div>
+            <div class="hero">
+                <div>
+                    <div class="eyebrow">FLEET OPERATIONS / DRIVER DISPATCH</div>
+                    <h1>Tugas Driver &amp; Pickup</h1>
+                    <p>Kelola pickup, delivery, penugasan dan monitoring driver.</p>
+                </div>
+                <div class="hero-actions">
+                    @if(auth()->user()->hasPermission('Create Tugas'))
+                    <button type="button" class="btn btn-primary btn-sm px-3 py-2 fw-semibold" onclick="window.openTaskModal('create')" style="background:#2977f5; border-color:#2977f5;">
+                        <i class="fa-solid fa-plus me-1"></i> Buat Tugas
+                    </button>
+                    @endif
+
+                    @if(auth()->user()->hasPermission('Create Penugasan'))
+                    <button type="button" class="btn btn-sm px-3 py-2 fw-semibold" onclick="window.openAssignmentModal('create')" style="background:#24496f; color:#fff; border-color:#527ba8;">
+                        <i class="fa-solid fa-clipboard-check me-1"></i> Tambah Penugasan
+                    </button>
+                    @endif
                 </div>
             </div>
 
@@ -560,80 +551,328 @@
             @endif
 
             <!-- Statistik Tugas -->
-            <div class="row g-4 mb-2 stats-row">
-                <div class="col-md-3">
-                    <div class="card card-premium stat-card h-100">
-                        <div class="card-body">
-                            <div class="stat-content">
-                                <div class="stat-icon-wrapper bg-orange-gradient text-white"><i class="fa-solid fa-layer-group"></i></div>
-                                <div class="stat-text"><p class="stat-label">Total Tugas</p><div class="stat-value">{{ $totalTasks }}</div><div class="stat-caption">Semua tugas tercatat</div></div>
-                                <div class="stat-spark orange"><svg viewBox="0 0 70 30"><path d="M2 26 L13 22 L20 14 L29 18 L38 5 L47 19 L56 12 L68 17"/></svg></div>
-                            </div>
-                        </div>
+            <section class="kpis">
+                <article class="kpi" style="--accent: var(--blue);">
+                    <div class="kpi-head">
+                        <span class="tile-icon"><i class="fa-solid fa-list-check"></i></span>
+                        <span class="kpi-label">Total tugas</span>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card card-premium stat-card h-100">
-                        <div class="card-body">
-                            <div class="stat-content">
-                                <div class="stat-icon-wrapper bg-warning bg-opacity-10 text-warning"><i class="fa-solid fa-clock"></i></div>
-                                <div class="stat-text"><p class="stat-label">Baru (Assigned)</p><div class="stat-value">{{ $assignedTasks }}</div><div class="stat-caption">Menunggu proses</div></div>
-                                <div class="stat-spark amber"><svg viewBox="0 0 70 30"><path d="M2 27 L12 24 L19 11 L28 8 L36 3 L45 20 L54 16 L68 21"/></svg></div>
-                            </div>
-                        </div>
+                    <div class="value">{{ $totalTasks }}</div>
+                    <small>Semua tugas tercatat</small>
+                </article>
+                <article class="kpi" style="--accent: var(--orange);">
+                    <div class="kpi-head">
+                        <span class="tile-icon" style="background: color-mix(in srgb, var(--orange) 12%, var(--panel));"><i class="fa-solid fa-clock"></i></span>
+                        <span class="kpi-label">Baru (Assigned)</span>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card card-premium stat-card h-100">
-                        <div class="card-body">
-                            <div class="stat-content">
-                                <div class="stat-icon-wrapper bg-primary bg-opacity-10 text-primary"><i class="fa-solid fa-truck-fast"></i></div>
-                                <div class="stat-text"><p class="stat-label">Sedang Jalan</p><div class="stat-value">{{ $onRouteTasks }}</div><div class="stat-caption">Dalam perjalanan</div></div>
-                                <div class="stat-spark blue"><svg viewBox="0 0 70 30"><path d="M2 24 L12 23 L20 16 L28 21 L36 8 L44 17 L52 11 L60 20 L68 16"/></svg></div>
-                            </div>
-                        </div>
+                    <div class="value">{{ $assignedTasks }}</div>
+                    <small>Menunggu proses</small>
+                </article>
+                <article class="kpi" style="--accent: var(--blue);">
+                    <div class="kpi-head">
+                        <span class="tile-icon"><i class="fa-solid fa-truck-fast"></i></span>
+                        <span class="kpi-label">Sedang jalan</span>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card card-premium stat-card h-100">
-                        <div class="card-body">
-                            <div class="stat-content">
-                                <div class="stat-icon-wrapper bg-success bg-opacity-10 text-success"><i class="fa-solid fa-check-double"></i></div>
-                                <div class="stat-text"><p class="stat-label">Selesai</p><div class="stat-value">{{ $completedTasks }}</div><div class="stat-caption">Tugas selesai</div></div>
-                                <div class="stat-spark green"><svg viewBox="0 0 70 30"><path d="M2 27 L12 26 L20 23 L28 22 L36 17 L44 15 L52 10 L60 7 L68 2"/></svg></div>
-                            </div>
-                        </div>
+                    <div class="value">{{ $onRouteTasks }}</div>
+                    <small>Dalam perjalanan</small>
+                </article>
+                <article class="kpi" style="--accent: var(--green);">
+                    <div class="kpi-head">
+                        <span class="tile-icon" style="background: color-mix(in srgb, var(--green) 12%, var(--panel));"><i class="fa-solid fa-check-double"></i></span>
+                        <span class="kpi-label">Selesai</span>
                     </div>
-                </div>
-            </div>
+                    <div class="value">{{ $completedTasks }}</div>
+                    <small>Tugas selesai</small>
+                </article>
+            </section>
 
-            <div class="card card-premium mb-2 border-0 shadow-sm" style="height: 50px; overflow: hidden; border-radius: 12px;">
-                <div class="card-body p-1 d-flex align-items-center justify-content-between h-100" style="gap: 5px;">
-                    <!-- List Tugas -->
-                    <a href="{{ route('pickup-tasks.index') }}" class="btn d-flex align-items-center justify-content-center m-0 flex-grow-1 {{ (isset($activeTab) && $activeTab == 'list-tugas') ? '' : 'btn-light text-secondary' }}" style="height: 100%; border-radius: 8px; font-weight: 600; font-size: 13px; gap: 8px; border: none; box-shadow: none; {{ (isset($activeTab) && $activeTab == 'list-tugas') ? 'background: #ff6a00 !important; color: #ffffff !important;' : 'background: transparent;' }}">
-                        <i class="fa-solid fa-file-invoice" style="{{ (isset($activeTab) && $activeTab == 'list-tugas') ? 'color: #ffffff;' : '' }}"></i> List Tugas 
-                        <span class="badge {{ (isset($activeTab) && $activeTab == 'list-tugas') ? 'bg-white text-dark' : 'bg-secondary bg-opacity-10 text-secondary' }} rounded-pill" style="font-size: 11px;">{{ $totalTasks }}</span>
+            @php
+                $exportRoute = match($activeTab ?? 'list-tugas') {
+                    'list-penugasan' => route('pickup-tasks.list-penugasan.export'),
+                    'monitoring' => route('pickup-tasks.monitoring.export'),
+                    default => route('pickup-tasks.export'),
+                };
+                $currentRoute = match($activeTab ?? 'list-tugas') {
+                    'list-penugasan' => route('pickup-tasks.list-penugasan'),
+                    'monitoring' => route('pickup-tasks.monitoring'),
+                    default => route('pickup-tasks.index'),
+                };
+            @endphp
+
+            <!-- Global Period, Driver & Export Bar -->
+            <form id="globalFilterForm" action="{{ $currentRoute }}" method="GET" class="panel d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 px-3 mb-3 position-relative" style="border-radius: 12px; z-index: 20;">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <!-- Custom Period Picker -->
+                    <div class="position-relative" id="periodPickerWrap">
+                        <input type="hidden" name="date" id="periodDateInput" value="{{ request('date') }}">
+                        <input type="hidden" name="date_from" id="periodFromInput" value="{{ request('date_from', request('date')) }}">
+                        <input type="hidden" name="date_to" id="periodToInput" value="{{ request('date_to', request('date')) }}">
+                        <button type="button" id="periodTriggerBtn" class="btn btn-sm d-inline-flex align-items-center gap-2 fw-semibold" style="height: 36px; border-radius: 8px; background: var(--panel); color: var(--ink); border: 1.5px solid #145bd4;">
+                            <i class="fa-regular fa-calendar" style="color: #145bd4;"></i>
+                            <span id="periodTriggerLabel">
+                                @if(request('date_from') && request('date_to') && request('date_from') !== request('date_to'))
+                                    {{ \Carbon\Carbon::parse(request('date_from'))->format('d M Y') }} – {{ \Carbon\Carbon::parse(request('date_to'))->format('d M Y') }}
+                                @elseif(request('date_from') || request('date'))
+                                    {{ \Carbon\Carbon::parse(request('date_from') ?: request('date'))->format('d M Y') }}
+                                @else
+                                    Semua periode
+                                @endif
+                            </span>
+                            <i class="fa-solid fa-chevron-down" style="font-size: 10px; color: var(--muted);"></i>
+                        </button>
+
+                        <div id="periodDropdown" class="shadow-lg" style="display: none; position: absolute; top: calc(100% + 6px); left: 0; width: 490px; max-width: 92vw; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; z-index: 1050; overflow: hidden;">
+                            <div class="d-flex flex-column flex-sm-row">
+                                <!-- Quick Presets -->
+                                <div class="p-2 border-end" style="min-width: 165px; background: var(--soft); border-color: var(--line) !important;">
+                                    <div class="px-2 py-1 fw-bold text-uppercase" style="font-size: 10px; color: var(--muted); letter-spacing: .5px;">PILIHAN CEPAT</div>
+                                    <div class="d-grid gap-1 mt-1" id="periodPresets">
+                                        @foreach([
+                                            ['all', 'Semua Periode'],
+                                            ['today', 'Hari Ini'],
+                                            ['yesterday', 'Kemarin'],
+                                            ['thisweek', 'Minggu Ini'],
+                                            ['last7', '7 Hari Terakhir'],
+                                            ['thismonth', 'Bulan Ini'],
+                                            ['last3m', '3 Bulan Terakhir'],
+                                            ['thisyear', 'Tahun Ini'],
+                                        ] as [$key, $label])
+                                            <button type="button" class="btn btn-sm text-start border-0 px-2 py-1 period-preset-btn {{ ($key === 'all' && !request('date') && !request('date_from')) ? 'active' : '' }}" data-preset="{{ $key }}" style="font-size: 12px; border-radius: 6px;">
+                                                {{ $label }}
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                </div>
+
+                                <!-- Calendar -->
+                                <div class="p-3 flex-grow-1">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <strong id="calMonthLabel" style="font-size: 13px; color: var(--ink); text-transform: uppercase;"></strong>
+                                        <div class="d-flex gap-1">
+                                            <button type="button" id="calPrevBtn" class="btn btn-sm border rounded-circle p-0" style="width: 26px; height: 26px; border-color: var(--line) !important; color: var(--ink);"><i class="fa-solid fa-chevron-left" style="font-size: 10px;"></i></button>
+                                            <button type="button" id="calNextBtn" class="btn btn-sm border rounded-circle p-0" style="width: 26px; height: 26px; border-color: var(--line) !important; color: var(--ink);"><i class="fa-solid fa-chevron-right" style="font-size: 10px;"></i></button>
+                                        </div>
+                                    </div>
+                                    <div id="calGrid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Footer -->
+                            <div class="d-flex align-items-center justify-content-between px-3 py-2 border-top" style="border-color: var(--line) !important; background: var(--panel);">
+                                <div style="font-size: 11px; color: var(--muted);">
+                                    Pilihan: <strong id="periodFooterLabel" style="color: #145bd4;">{{ request('date') ? \Carbon\Carbon::parse(request('date'))->format('d M Y') : 'Semua Periode' }}</strong>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" id="periodResetBtn" class="btn btn-sm border fw-semibold" style="font-size: 11px; border-radius: 6px; border-color: var(--line) !important; color: var(--ink);">Reset Semua</button>
+                                    <button type="button" id="periodApplyBtn" class="btn btn-sm btn-primary fw-semibold" style="font-size: 11px; border-radius: 6px; background: #145bd4; border-color: #145bd4;">Terapkan</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <style>
+                        .period-preset-btn { color: var(--ink); background: transparent; }
+                        .period-preset-btn:hover { background: var(--bs); color: var(--blue); }
+                        .period-preset-btn.active { background: #145bd4 !important; color: #fff !important; font-weight: 600; }
+                        .cal-day-btn { border: 0; background: transparent; color: var(--ink); border-radius: 6px; padding: 5px 0; font-size: 12px; cursor: pointer; position: relative; }
+                        .cal-day-btn:hover { background: var(--soft); }
+                        .cal-day-btn.selected { background: #145bd4; color: #fff; font-weight: 700; }
+                        .cal-day-btn.in-range { background: var(--bs); color: var(--blue); border-radius: 0; }
+                        .cal-day-btn.today::after { content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: #145bd4; }
+                        .cal-day-btn.selected.today::after { background: #fff; }
+                    </style>
+
+                    @if(isset($drivers))
+                    <select name="driver_id" class="form-select form-select-sm" onchange="this.form.submit()" style="width: auto; min-width: 165px; height: 36px; border-color: var(--line); background: var(--panel); color: var(--ink); border-radius: 7px;">
+                        <option value="">Semua Driver</option>
+                        @foreach($drivers as $driver)
+                            <option value="{{ $driver->id }}" {{ request('driver_id') == $driver->id ? 'selected' : '' }}>{{ $driver->full_name }}</option>
+                        @endforeach
+                    </select>
+                    @endif
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button type="submit" formaction="{{ $exportRoute }}" class="btn btn-sm border fw-semibold d-inline-flex align-items-center gap-1" style="height: 36px; border-radius: 8px; background: var(--panel); color: var(--ink); border-color: var(--line) !important;">
+                        <i class="fa-solid fa-download" style="font-size: 12px;"></i> Ekspor
+                    </button>
+                    <a href="{{ $currentRoute }}" class="btn btn-sm fw-semibold d-inline-flex align-items-center gap-1" style="height: 36px; border-radius: 8px; background: var(--bs); color: var(--blue); border: 1px solid var(--line);">
+                        <i class="fa-solid fa-rotate-right" style="font-size: 12px;"></i> Refresh
                     </a>
-                    
-                    <div style="width: 1px; height: 60%; background: #e9ecef;"></div>
-
-                    <!-- List Penugasan -->
-                    <a href="{{ route('pickup-tasks.list-penugasan') }}" class="btn d-flex align-items-center justify-content-center m-0 flex-grow-1 {{ (isset($activeTab) && $activeTab == 'list-penugasan') ? '' : 'btn-light text-secondary' }}" style="height: 100%; border-radius: 8px; font-weight: 600; font-size: 13px; gap: 8px; border: none; box-shadow: none; {{ (isset($activeTab) && $activeTab == 'list-penugasan') ? 'background: #ff6a00 !important; color: #ffffff !important;' : 'background: transparent;' }}">
-                        <i class="fa-solid fa-user-group" style="{{ (isset($activeTab) && $activeTab == 'list-penugasan') ? 'color: #ffffff;' : '' }}"></i> List Penugasan 
-                        <span class="badge {{ (isset($activeTab) && $activeTab == 'list-penugasan') ? 'bg-white text-dark' : 'bg-secondary bg-opacity-10 text-secondary' }} rounded-pill" style="font-size: 11px;">{{ $assignedTasks }}</span>
-                    </a>
-
-                    <div style="width: 1px; height: 60%; background: #e9ecef;"></div>
-
-                    <!-- Monitoring Driver -->
-                    <a href="{{ route('pickup-tasks.monitoring') }}" class="btn d-flex align-items-center justify-content-center m-0 flex-grow-1 {{ (isset($activeTab) && $activeTab == 'monitoring') ? '' : 'btn-light text-secondary' }}" style="height: 100%; border-radius: 8px; font-weight: 600; font-size: 13px; gap: 8px; border: none; box-shadow: none; {{ (isset($activeTab) && $activeTab == 'monitoring') ? 'background: #ff6a00 !important; color: #ffffff !important;' : 'background: transparent;' }}">
-                        <i class="fa-solid fa-map" style="{{ (isset($activeTab) && $activeTab == 'monitoring') ? 'color: #ffffff;' : '' }}"></i> Monitoring Driver 
-                        <span class="badge {{ (isset($activeTab) && $activeTab == 'monitoring') ? 'bg-white text-dark' : 'bg-secondary bg-opacity-10 text-secondary' }} rounded-pill" style="font-size: 11px;">{{ $onRouteTasks }}</span>
-                    </a>
-
-
                 </div>
+            </form>
+
+            <div class="module-tabs">
+                <a href="{{ route('pickup-tasks.index') }}" class="{{ (isset($activeTab) && $activeTab == 'list-tugas') ? 'active' : '' }}">
+                    List Tugas <span class="count">{{ $totalTasks }}</span>
+                </a>
+                <a href="{{ route('pickup-tasks.list-penugasan') }}" class="{{ (isset($activeTab) && $activeTab == 'list-penugasan') ? 'active' : '' }}">
+                    List Penugasan <span class="count">{{ $assignedTasks }}</span>
+                </a>
+                <a href="{{ route('pickup-tasks.monitoring') }}" class="{{ (isset($activeTab) && $activeTab == 'monitoring') ? 'active' : '' }}">
+                    Monitoring Driver <span class="count">{{ $onRouteTasks }}</span>
+                </a>
             </div>
             
             @include('pickup-tasks.list-tugas.partials.create-modal')
             @include('pickup-tasks.penugasan.partials.create-penugasan')
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const triggerBtn = document.getElementById('periodTriggerBtn');
+    const dropdown = document.getElementById('periodDropdown');
+    const dateInput = document.getElementById('periodDateInput');
+    const fromInput = document.getElementById('periodFromInput');
+    const toInput = document.getElementById('periodToInput');
+    const footerLabel = document.getElementById('periodFooterLabel');
+    const triggerLabel = document.getElementById('periodTriggerLabel');
+    const calGrid = document.getElementById('calGrid');
+    const calMonthLabel = document.getElementById('calMonthLabel');
+    const form = document.getElementById('globalFilterForm');
+    if (!triggerBtn || !dropdown) return;
+
+    const months = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
+    const days = ['S','M','T','W','T','F','S'];
+    const today = new Date();
+    const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    let pendingFrom = fromInput.value || '';
+    let pendingTo = toInput.value || pendingFrom;
+    let pendingLabel = pendingFrom ? (pendingTo && pendingTo !== pendingFrom ? `${pendingFrom} – ${pendingTo}` : pendingFrom) : 'Semua Periode';
+    let viewDate = pendingFrom ? new Date(pendingFrom + 'T00:00:00') : new Date(today.getFullYear(), today.getMonth(), 1);
+
+    function renderCal() {
+        const y = viewDate.getFullYear(), m = viewDate.getMonth();
+        calMonthLabel.textContent = `${months[m]} ${y}`;
+        const firstDay = new Date(y, m, 1).getDay();
+        const totalDays = new Date(y, m + 1, 0).getDate();
+        let html = days.map(d => `<div style="font-size:11px;font-weight:700;color:var(--muted);padding:4px 0;">${d}</div>`).join('');
+        for (let i = 0; i < firstDay; i++) html += '<div></div>';
+        for (let d = 1; d <= totalDays; d++) {
+            const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const isToday = ds === fmt(today);
+            const isSel = ds === pendingFrom || ds === pendingTo;
+            const inRange = pendingFrom && pendingTo && ds > pendingFrom && ds < pendingTo;
+            html += `<button type="button" class="cal-day-btn ${isToday ? 'today' : ''} ${inRange ? 'in-range' : ''} ${isSel ? 'selected' : ''}" data-date="${ds}">${d}</button>`;
+        }
+        calGrid.innerHTML = html;
+    }
+
+    triggerBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const open = dropdown.style.display === 'block';
+        dropdown.style.display = open ? 'none' : 'block';
+        if (!open) renderCal();
+    });
+
+    dropdown.addEventListener('click', e => {
+        e.stopPropagation();
+    });
+
+    document.addEventListener('click', e => {
+        if (!document.getElementById('periodPickerWrap').contains(e.target)) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    document.getElementById('calPrevBtn').addEventListener('click', () => { viewDate.setMonth(viewDate.getMonth() - 1); renderCal(); });
+    document.getElementById('calNextBtn').addEventListener('click', () => { viewDate.setMonth(viewDate.getMonth() + 1); renderCal(); });
+
+    calGrid.addEventListener('click', e => {
+        const btn = e.target.closest('[data-date]');
+        if (!btn) return;
+        const clicked = btn.dataset.date;
+        if (!pendingFrom || pendingFrom !== pendingTo) {
+            // Klik pertama (atau reset dari rentang): pilih 1 tanggal
+            pendingFrom = clicked;
+            pendingTo = clicked;
+            pendingLabel = clicked;
+        } else if (clicked === pendingFrom) {
+            // Klik tanggal yang sama: tetap 1 tanggal
+            pendingTo = clicked;
+            pendingLabel = clicked;
+        } else {
+            // Klik kedua di tanggal berbeda: jadikan rentang From - To
+            if (clicked < pendingFrom) {
+                pendingTo = pendingFrom;
+                pendingFrom = clicked;
+            } else {
+                pendingTo = clicked;
+            }
+            pendingLabel = `${pendingFrom} – ${pendingTo}`;
+        }
+        footerLabel.textContent = pendingLabel;
+        document.querySelectorAll('.period-preset-btn').forEach(b => b.classList.remove('active'));
+        renderCal();
+    });
+
+    document.getElementById('periodPresets').addEventListener('click', e => {
+        const btn = e.target.closest('.period-preset-btn');
+        if (!btn) return;
+        document.querySelectorAll('.period-preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = btn.dataset.preset;
+        const end = new Date(today);
+        const start = new Date(today);
+
+        if (p === 'all') {
+            pendingFrom = '';
+            pendingTo = '';
+            pendingLabel = 'Semua Periode';
+        } else if (p === 'today') {
+            pendingFrom = fmt(start);
+            pendingTo = fmt(end);
+            pendingLabel = 'Hari Ini';
+        } else if (p === 'yesterday') {
+            start.setDate(start.getDate() - 1);
+            pendingFrom = fmt(start);
+            pendingTo = fmt(start);
+            pendingLabel = 'Kemarin';
+        } else if (p === 'thisweek') {
+            const day = start.getDay();
+            start.setDate(start.getDate() - (day === 0 ? 6 : day - 1));
+            pendingFrom = fmt(start);
+            pendingTo = fmt(end);
+            pendingLabel = 'Minggu Ini';
+        } else if (p === 'last7') {
+            start.setDate(start.getDate() - 6);
+            pendingFrom = fmt(start);
+            pendingTo = fmt(end);
+            pendingLabel = '7 Hari Terakhir';
+        } else if (p === 'thismonth') {
+            start.setDate(1);
+            pendingFrom = fmt(start);
+            pendingTo = fmt(end);
+            pendingLabel = 'Bulan Ini';
+        } else if (p === 'last3m') {
+            start.setMonth(start.getMonth() - 3);
+            pendingFrom = fmt(start);
+            pendingTo = fmt(end);
+            pendingLabel = '3 Bulan Terakhir';
+        } else if (p === 'thisyear') {
+            start.setMonth(0, 1);
+            pendingFrom = fmt(start);
+            pendingTo = fmt(end);
+            pendingLabel = 'Tahun Ini';
+        }
+        footerLabel.textContent = pendingLabel;
+        renderCal();
+    });
+
+    document.getElementById('periodResetBtn').addEventListener('click', () => {
+        dateInput.value = '';
+        fromInput.value = '';
+        toInput.value = '';
+        triggerLabel.textContent = 'Semua periode';
+        form.submit();
+    });
+
+    document.getElementById('periodApplyBtn').addEventListener('click', () => {
+        fromInput.value = pendingFrom;
+        toInput.value = pendingTo || pendingFrom;
+        dateInput.value = pendingFrom;
+        triggerLabel.textContent = pendingLabel;
+        form.submit();
+    });
+});
+</script>

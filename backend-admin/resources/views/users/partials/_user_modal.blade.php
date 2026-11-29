@@ -31,7 +31,7 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label fw-medium">Password Dasar <span class="text-danger" id="passwordAsterisk">*</span></label>
-                    <input type="password" name="password" id="userPassword" class="form-control" style="border-radius: 8px;">
+                    <input type="password" name="password" id="userPassword" minlength="8" class="form-control" style="border-radius: 8px;">
                     <small class="text-muted" id="passwordHelpText">Gunakan minimal 8 karakter.</small>
                 </div>
             </div>
@@ -110,7 +110,7 @@ function openUserModal(isEdit, user = null) {
         document.getElementById('userRole').value = user.role_id || '';
         document.getElementById('userActive').checked = user.active ? true : false;
         
-        pwdHelp.innerText = 'Kosongkan jika tidak ingin mengubah password.';
+        pwdHelp.innerText = 'Kosongkan jika tidak ingin mengubah password. Jika diisi, wajib minimal 8 karakter.';
         pwdAsterisk.style.display = 'none';
     } else {
         title.innerText = 'Tambah Pengguna';
