@@ -190,27 +190,40 @@
     }
 
     /* Collapse state */
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar {
-        width: 72px !important;
-    }
+    @media (min-width: 992px) {
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar,
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar:hover {
+            width: 72px !important;
+            min-width: 72px !important;
+            max-width: 72px !important;
+        }
 
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar .sidebar-wrapper {
-        padding: 18px 10px !important;
-    }
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .sidebar-wrapper {
+            padding: 18px 10px !important;
+        }
 
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-brand-text,
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-group-title,
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar .nav-link p,
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-arrow,
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-account-text,
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-logout-btn {
-        display: none !important;
-    }
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-brand-text,
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-group-title,
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .nav-link p,
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-arrow,
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-account-text,
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-logout-btn {
+            display: none !important;
+        }
 
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-brand,
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar .nav-link,
-    body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-account {
-        justify-content: center !important;
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-brand,
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .nav-link,
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .aqpa-account {
+            justify-content: center !important;
+        }
+
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .nav-link {
+            padding: 9px 0 !important;
+        }
+
+        body.sidebar-collapse .app-sidebar.aqpa-sidebar .nav-treeview {
+            padding-left: 0 !important;
+        }
     }
 
     @media (max-width: 991.98px) {
