@@ -572,9 +572,6 @@
                                 <th class="text-center" style="width: 50px;">No.</th>
                                 <th>No. SO/PO</th>
                                 <th>Customer / Vendor</th>
-                                <th>Driver</th>
-                                <th>Mobil</th>
-                                <th class="text-center">Tanggal</th>
                                 <th class="text-end">Nilai Barang</th>
                                 <th class="text-end">Biaya Internal</th>
                                 <th class="text-end">Biaya Ekspedisi (3PL)</th>
@@ -587,10 +584,6 @@
                         </thead>
                         <tbody>
                             @forelse($paginatedLogisticsRows as $index => $row)
-                                @php
-                                    $internalTasks = $row['details']['internal_tasks'] ?? [];
-                                    $deliveryCount = count($internalTasks);
-                                @endphp
                                 <tr>
                                     <td class="text-center text-muted">{{ $paginatedLogisticsRows->firstItem() + $index }}</td>
                                     <td>
@@ -599,64 +592,6 @@
                                         </a>
                                     </td>
                                     <td class="fw-semibold">{{ $row['customer'] }}</td>
-                                    @if($deliveryCount === 0)
-                                        <td class="text-muted small">-</td>
-                                        <td class="text-muted small">-</td>
-                                        <td class="text-center text-muted small">-</td>
-                                    @elseif($deliveryCount === 1)
-                                        @php
-                                            $t = $internalTasks[0];
-                                            $drv = trim($t['driver'] ?? '');
-                                            $veh = trim($t['vehicle'] ?? '');
-                                            $dt = trim($t['date'] ?? '');
-                                        @endphp
-                                        <td>
-                                            <span class="fw-semibold {{ ($drv && $drv !== '-') ? 'text-dark' : 'text-muted fst-italic' }}" style="font-size: 0.8rem;">
-                                                {{ ($drv && $drv !== '-') ? $drv : '-' }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            @if($veh && $veh !== '-')
-                                                <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.72rem;">{{ $veh }}</span>
-                                            @else
-                                                <span class="text-muted small">-</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-center font-monospace small text-muted">
-                                            {{ ($dt && $dt !== '-') ? $dt : '-' }}
-                                        </td>
-                                    @else
-                                        @php
-                                            $firstDriver = collect($internalTasks)->pluck('driver')->first(fn($d) => $d && $d !== '-') ?? '-';
-                                            $firstVehicle = collect($internalTasks)->pluck('vehicle')->first(fn($v) => $v && $v !== '-') ?? '-';
-                                            $firstDate = collect($internalTasks)->pluck('date')->first(fn($d) => $d && $d !== '-') ?? '-';
-                                        @endphp
-                                        <td>
-                                            <button type="button"
-                                                    class="btn btn-sm btn-primary-subtle text-primary border border-primary-subtle py-0 px-2 rounded-pill d-inline-flex align-items-center gap-1 fw-semibold"
-                                                    data-bs-toggle="collapse"
-                                                    data-bs-target="#so-deliveries-{{ $index }}"
-                                                    aria-expanded="false"
-                                                    style="font-size: 0.72rem;">
-                                                <i class="fa-solid fa-truck-fast" style="font-size: 0.65rem;"></i>
-                                                <span>{{ $deliveryCount }}x Kirim</span>
-                                                <i class="fa-solid fa-chevron-down ms-1" style="font-size: 0.58rem;"></i>
-                                            </button>
-                                            <div class="text-muted text-truncate mt-1" style="font-size: 0.72rem; max-width: 140px;" title="{{ $firstDriver }}">
-                                                {{ $firstDriver }}
-                                            </div>
-                                        </td>
-                                        <td>
-                                            @if($firstVehicle !== '-')
-                                                <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.72rem;">{{ $firstVehicle }}</span>
-                                            @else
-                                                <span class="text-muted small">-</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-center font-monospace small text-muted">
-                                            {{ $firstDate }}
-                                        </td>
-                                    @endif
                                     <td class="text-end font-monospace">Rp {{ number_format($row['item_value'], 0, ',', '.') }}</td>
                                     <td class="text-end font-monospace">Rp {{ number_format($row['internal_cost'], 0, ',', '.') }}</td>
                                     <td class="text-end font-monospace">Rp {{ number_format($row['expedition_cost'], 0, ',', '.') }}</td>
@@ -684,45 +619,9 @@
                                         </button>
                                     </td>
                                 </tr>
-                                @if($deliveryCount > 1)
-                                    <tr class="collapse bg-light" id="so-deliveries-{{ $index }}">
-                                        <td colspan="14" class="p-3">
-                                            <div class="bg-white border rounded-3 p-2 shadow-sm">
-                                                <div class="small fw-bold text-primary mb-2">
-                                                    <i class="fa-solid fa-truck-fast me-1"></i>
-                                                    Rincian {{ $deliveryCount }}x Pengiriman untuk {{ $row['ref_no'] }}
-                                                </div>
-                                                <table class="table table-sm table-bordered mb-0 align-middle" style="font-size: 0.78rem;">
-                                                    <thead class="table-light">
-                                                        <tr>
-                                                            <th class="text-center" style="width: 45px;">#</th>
-                                                            <th>Driver</th>
-                                                            <th>Mobil / Plat</th>
-                                                            <th class="text-center">Tanggal</th>
-                                                            <th class="text-center">Tipe</th>
-                                                            <th class="text-center">Status</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        @foreach($internalTasks as $tIdx => $taskItem)
-                                                            <tr>
-                                                                <td class="text-center text-muted fw-bold">{{ $tIdx + 1 }}</td>
-                                                                <td class="fw-semibold">{{ $taskItem['driver'] ?? '-' }}</td>
-                                                                <td class="font-monospace">{{ $taskItem['vehicle'] ?? '-' }}</td>
-                                                                <td class="text-center font-monospace">{{ $taskItem['date'] ?? '-' }}</td>
-                                                                <td class="text-center">{{ $taskItem['task_type'] ?? '-' }}</td>
-                                                                <td class="text-center">{{ $taskItem['status'] ?? '-' }}</td>
-                                                            </tr>
-                                                        @endforeach
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endif
                             @empty
                                 <tr>
-                                    <td colspan="14" class="text-center py-5 text-muted">
+                                    <td colspan="11" class="text-center py-5 text-muted">
                                         <i class="fa-regular fa-folder-open fs-2 mb-2 d-block"></i>
                                         Tidak ada data transaksi logistik dalam periode ini.
                                     </td>
