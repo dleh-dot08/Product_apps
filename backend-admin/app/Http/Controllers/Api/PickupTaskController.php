@@ -394,19 +394,22 @@ class PickupTaskController extends Controller
             }
         }
 
+        // Link to active shift if not yet linked when driver is working on the task
+        if (!$task->shift_id && in_array($newStatus, ['on_route', 'arrived', 'delivered'])) {
+            $driverId = $task->driver_id ?? $request->user()?->id;
+            if ($driverId) {
+                $activeShift = \App\Models\Shift::where('driver_id', $driverId)
+                    ->whereNull('check_out_at')
+                    ->first();
+                if ($activeShift) {
+                    $updateData['shift_id'] = $activeShift->id;
+                }
+            }
+        }
+
         switch ($newStatus) {
             case 'on_route':
                 if (!$task->started_at) $updateData['started_at'] = now();
-                
-                // Link to active manual shift if not linked
-                if (!$task->shift_id) {
-                    $activeShift = \App\Models\Shift::where('driver_id', $task->driver_id)
-                                    ->whereNull('check_out_at')
-                                    ->first();
-                    if ($activeShift) {
-                        $updateData['shift_id'] = $activeShift->id;
-                    }
-                }
                 break;
             case 'pending':
             case 'arrived':

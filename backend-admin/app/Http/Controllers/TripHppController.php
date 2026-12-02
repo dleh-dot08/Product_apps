@@ -18,9 +18,17 @@ class TripHppController extends Controller
     public function index(Request $request)
     {
         // 1. Load Shifts (Armada Internal)
-        $allShifts = Shift::with(['vehicle', 'driver', 'pickupTasks.items', 'deliveryAssignments.salesOrder.items', 'expenses'])
-            ->orderBy('work_date', 'desc')
-            ->get();
+        $shiftQuery = Shift::with(['vehicle', 'driver', 'pickupTasks.items', 'deliveryAssignments.salesOrder.items', 'expenses'])
+            ->orderBy('work_date', 'desc');
+
+        if ($request->filled('start_date')) {
+            $shiftQuery->whereDate('work_date', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $shiftQuery->whereDate('work_date', '<=', $request->end_date);
+        }
+
+        $allShifts = $shiftQuery->get();
 
         $totalTrips = $allShifts->count();
         
@@ -66,9 +74,17 @@ class TripHppController extends Controller
         }
 
         // 2. Load Expeditions (Vendor 3PL / Kargo)
-        $allExpeditions = \App\Models\Expedition::with(['items', 'vendor'])
-            ->orderBy('shipping_date', 'desc')
-            ->get();
+        $expQuery = \App\Models\Expedition::with(['items', 'vendor'])
+            ->orderBy('shipping_date', 'desc');
+
+        if ($request->filled('start_date')) {
+            $expQuery->whereDate('shipping_date', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $expQuery->whereDate('shipping_date', '<=', $request->end_date);
+        }
+
+        $allExpeditions = $expQuery->get();
 
         $totalExpeditions = $allExpeditions->count();
         $totalExpeditionCost = 0;
@@ -99,6 +115,58 @@ class TripHppController extends Controller
         // Gabungkan seluruh logistik (Armada Internal + Vendor Ekspedisi) diurutkan berdasarkan tanggal terbaru
         $combinedLogistics = $allShifts->concat($allExpeditions)->sortByDesc('sort_date')->values();
 
+        // Collect all driver & vehicle options before filtering
+        $allDriverOptions = $allShifts->map(fn($s) => $s->driver?->name)->filter()->unique()->sort()->values();
+        $allVehicleOptions = $allShifts->map(fn($s) => $s->vehicle?->plate_number)->filter()->unique()->sort()->values();
+
+        // Server-side filtering across ALL pages
+        $search = strtolower(trim((string) $request->get('search', '')));
+        $statusFilter = strtolower(trim((string) $request->get('status', '')));
+        $driverFilter = strtolower(trim((string) $request->get('driver', '')));
+        $vehicleFilter = strtolower(trim((string) $request->get('vehicle', '')));
+
+        if ($search !== '' || $statusFilter !== '' || $driverFilter !== '' || $vehicleFilter !== '') {
+            $combinedLogistics = $combinedLogistics->filter(function ($item) use ($search, $statusFilter, $driverFilter, $vehicleFilter) {
+                $isExp = !empty($item->is_expedition);
+                $driverName = $isExp ? ($item->vendor_name ?? '') : ($item->driver?->name ?? '');
+                $plateNumber = $isExp ? ($item->tracking_number ?? '') : ($item->vehicle?->plate_number ?? '');
+                $statusVal = strtolower((string) ($item->status ?? ''));
+
+                if ($statusFilter !== '' && !str_contains($statusVal, $statusFilter)) {
+                    return false;
+                }
+                if ($driverFilter !== '' && strtolower($driverName) !== $driverFilter) {
+                    return false;
+                }
+                if ($vehicleFilter !== '' && strtolower($plateNumber) !== $vehicleFilter) {
+                    return false;
+                }
+                if ($search !== '') {
+                    $haystackParts = [$driverName, $plateNumber, $statusVal];
+                    if ($isExp) {
+                        $haystackParts[] = $item->expedition_number ?? '';
+                        $haystackParts[] = $item->reference_number ?? '';
+                        $haystackParts[] = $item->customer_vendor_name ?? '';
+                    } else {
+                        foreach ($item->pickupTasks as $pt) {
+                            $haystackParts[] = $pt->reference_number ?? '';
+                            $haystackParts[] = $pt->pickup_name ?? '';
+                            $haystackParts[] = $pt->destination_name ?? '';
+                        }
+                        foreach ($item->deliveryAssignments as $da) {
+                            $haystackParts[] = $da->salesOrder?->so_number ?? '';
+                            $haystackParts[] = $da->salesOrder?->customer_name ?? '';
+                        }
+                    }
+                    $haystack = strtolower(implode(' ', $haystackParts));
+                    if (!str_contains($haystack, $search)) {
+                        return false;
+                    }
+                }
+                return true;
+            })->values();
+        }
+
         // Paginate the combined collection manually for the table
         $perPage = $request->get('per_page', 10);
         $page = \Illuminate\Pagination\Paginator::resolveCurrentPage() ?: 1;
@@ -122,7 +190,9 @@ class TripHppController extends Controller
             'avgHppPerItem',
             'costComposition',
             'totalJarak',
-            'totalDurasi'
+            'totalDurasi',
+            'allDriverOptions',
+            'allVehicleOptions'
         ));
     }
 

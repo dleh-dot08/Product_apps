@@ -72,3 +72,8 @@
 @media(min-width:650px){.aqt .aqt-four-tabs button{flex-direction:row;min-height:48px;font-size:13px}}
 @media(max-width:359px){.aqt .aqt-control-crew>div>svg{display:none}.aqt .aqt-trip-compact .aqt-trip-footer .aqt-card-actions{width:auto}.aqt .aqt-trip-compact .aqt-card-actions .aqt-button{padding-inline:7px}.aqt .aqt-trip-compact .aqt-card-actions .aqt-icon-button{width:44px}}
 @media print{body:has(.aqt-report) .aqt .aqt-progress-panel{display:none!important}body:has(.aqt-report) .aqt :is(.aqt-goods-row,.aqt-document-row){break-inside:avoid}}
+
+.aqt .aqt-modal-backdrop-fullscreen{padding:0}
+.aqt .aqt-modal-fullscreen{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;display:flex;flex-direction:column}
+.aqt .aqt-modal-body-fullscreen{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+@media(min-width:650px){.aqt .aqt-modal-backdrop-fullscreen{padding:18px}.aqt .aqt-modal-fullscreen{width:min(860px,100%);height:90vh;max-height:90vh;border-radius:20px}}

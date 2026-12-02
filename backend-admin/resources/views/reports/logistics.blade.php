@@ -830,6 +830,8 @@
                                 <th>Nomor SO / PO</th>
                                 <th>Nama Costumer / Vendor</th>
                                 <th>No DO Easy</th>
+                                <th>Driver</th>
+                                <th>Mobil</th>
                                 <th class="text-center">Tanggal Tugas / Kirim</th>
                                 <th class="text-end">Total Harga Barang Sesuai SO/PO</th>
                                 <th class="text-end">Biaya Kirim</th>
@@ -844,6 +846,14 @@
                                     <td class="fw-bold font-monospace text-primary">{{ $row['ref_no'] }}</td>
                                     <td class="fw-semibold text-dark">{{ $row['customer'] }}</td>
                                     <td class="font-monospace small text-muted">{{ $row['do_easy'] ?: '-' }}</td>
+                                    <td class="fw-semibold text-dark">{{ $row['driver'] ?? '-' }}</td>
+                                    <td>
+                                        @if(!empty($row['vehicle']) && $row['vehicle'] !== '-')
+                                            <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.72rem;">{{ $row['vehicle'] }}</span>
+                                        @else
+                                            <span class="text-muted small">-</span>
+                                        @endif
+                                    </td>
                                     <td class="text-center">{{ !empty($row['date']) && $row['date'] !== '-' ? date('d/m/Y', strtotime($row['date'])) : '-' }}</td>
                                     <td class="text-end font-monospace">Rp {{ number_format($row['item_value'], 0, ',', '.') }}</td>
                                     <td class="text-end font-monospace fw-bold text-dark">Rp {{ number_format($row['total_cost'], 0, ',', '.') }}</td>
@@ -862,7 +872,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="text-center py-5 text-muted">
+                                    <td colspan="11" class="text-center py-5 text-muted">
                                         <i class="fa-solid fa-car-side fs-2 mb-2 d-block"></i>
                                         Tidak ada data pengiriman armada internal dalam periode ini.
                                     </td>

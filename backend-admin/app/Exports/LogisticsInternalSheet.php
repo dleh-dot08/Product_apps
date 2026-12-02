@@ -40,6 +40,8 @@ class LogisticsInternalSheet implements FromCollection, WithTitle, WithHeadings,
             'Nomor SO / PO',
             'NAMA COSTUMER / VENDOR',
             'No DO Easy',
+            'Driver',
+            'Mobil / Kendaraan',
             'TANGGAL TUGAS / KIRIM',
             'TOTAL HARGA BARANG SESUAI SO/PO VENDOR',
             'BIAYA KIRIM',
@@ -55,6 +57,8 @@ class LogisticsInternalSheet implements FromCollection, WithTitle, WithHeadings,
             $row['ref_no'] ?? '-',
             $row['customer'] ?? '-',
             $row['do_easy'] ?? '-',
+            $row['driver'] ?? '-',
+            $row['vehicle'] ?? '-',
             $taskDate,
             (float)($row['item_value'] ?? 0),
             (float)($row['total_cost'] ?? 0),
@@ -85,9 +89,9 @@ class LogisticsInternalSheet implements FromCollection, WithTitle, WithHeadings,
     public function columnFormats(): array
     {
         return [
-            'E' => 'm/d/yyyy',
-            'F' => '"Rp "#,##0',
-            'G' => '"Rp "#,##0',
+            'G' => 'm/d/yyyy',
+            'H' => '"Rp "#,##0',
+            'I' => '"Rp "#,##0',
         ];
     }
 

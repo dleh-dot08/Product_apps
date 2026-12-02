@@ -39,6 +39,11 @@ class ExpeditionController extends Controller
             $query->where('status', $request->status);
         }
 
+        // Cost Status Filter (estimated / final)
+        if ($request->filled('cost_status') && in_array($request->cost_status, ['estimated', 'final'])) {
+            $query->where('cost_status', $request->cost_status);
+        }
+
         // Vendor Filter
         if ($request->filled('vendor_id') && $request->vendor_id !== 'ALL') {
             $query->where('vendor_id', $request->vendor_id);
@@ -60,6 +65,10 @@ class ExpeditionController extends Controller
             'total_delivered' => Expedition::where('status', 'delivered')->count(),
             'total_colli' => Expedition::sum('total_colli'),
             'total_cost' => Expedition::sum('cost_amount'),
+            'count_estimated' => Expedition::where('cost_status', 'estimated')->count(),
+            'total_estimated_cost' => Expedition::where('cost_status', 'estimated')->sum('cost_amount'),
+            'count_final' => Expedition::where('cost_status', 'final')->count(),
+            'total_final_cost' => Expedition::where('cost_status', 'final')->sum('cost_amount'),
         ];
 
         $vendors = ExpeditionVendor::where('is_active', true)->orderBy('vendor_name')->get();
@@ -95,6 +104,7 @@ class ExpeditionController extends Controller
             'total_colli' => 'required|integer|min:1',
             'weight_kg' => 'nullable|numeric|min:0',
             'cost_amount' => 'required|numeric|min:0',
+            'cost_status' => 'nullable|in:estimated,final',
             'payment_method' => 'nullable|string|max:50',
             'shipping_date' => 'required|date',
             'estimated_arrival_date' => 'nullable|date',
@@ -217,6 +227,7 @@ class ExpeditionController extends Controller
             'total_colli' => 'required|integer|min:1',
             'weight_kg' => 'nullable|numeric|min:0',
             'cost_amount' => 'required|numeric|min:0',
+            'cost_status' => 'nullable|in:estimated,final',
             'payment_method' => 'nullable|string|max:50',
             'shipping_date' => 'required|date',
             'estimated_arrival_date' => 'nullable|date',

@@ -119,11 +119,38 @@ class HppCalculationService
         $dailyRate = $shift->vehicle ? (float) ($shift->vehicle->daily_rate ?? 0) : 0;
         if ($dailyRate > 0) {
             $tripDays = 1;
+            $shiftMinutes = 0;
             if ($shift->check_in_at && $shift->check_out_at) {
-                $diffInHours = $shift->check_in_at->diffInHours($shift->check_out_at);
+                $shiftMinutes = max(1, $shift->check_in_at->diffInMinutes($shift->check_out_at));
+                $diffInHours = $shiftMinutes / 60;
                 $tripDays = max(1, (int) ceil($diffInHours / 24));
             }
-            $depreciationCost = $dailyRate * $tripDays;
+
+            // Jika 1 mobil dipakai >1 shift pada hari yang sama, alokasikan depresiasi harian proporsional jam kerja shift
+            if ($shift->vehicle_id && $shift->work_date && $tripDays === 1) {
+                $sameDayShifts = \App\Models\Shift::where('vehicle_id', $shift->vehicle_id)
+                    ->whereDate('work_date', $shift->work_date->toDateString())
+                    ->get();
+
+                if ($sameDayShifts->count() > 1) {
+                    $totalDayMinutes = $sameDayShifts->sum(function ($s) {
+                        if ($s->check_in_at && $s->check_out_at) {
+                            return max(1, $s->check_in_at->diffInMinutes($s->check_out_at));
+                        }
+                        return 0;
+                    });
+
+                    if ($totalDayMinutes > 0 && $shiftMinutes > 0) {
+                        $depreciationCost = $dailyRate * ($shiftMinutes / $totalDayMinutes);
+                    } else {
+                        $depreciationCost = $dailyRate / $sameDayShifts->count();
+                    }
+                } else {
+                    $depreciationCost = $dailyRate * $tripDays;
+                }
+            } else {
+                $depreciationCost = $dailyRate * $tripDays;
+            }
         }
 
         // Total Biaya Ritase
@@ -178,6 +205,34 @@ class HppCalculationService
         // 1. Hitung Total Nilai Barang & Total Baris Tugas dalam 1 Ritase
         $totalNilai = $allItems->sum('line_total');
         $totalItemsCount = $allItems->count();
+
+        // 1b. Hitung Jarak Segmen per Task berdasarkan completed_odometer (urut ascending)
+        $taskSegmentRatio = [];
+        $tasksWithOdo = collect($tasks)->filter(fn($t) => ($t->completed_odometer ?? 0) > 0)
+            ->sortBy('completed_odometer')
+            ->values();
+
+        if ($tasksWithOdo->isNotEmpty()) {
+            $prevKm = (float) ($shift->start_odometer ?? 0);
+            $taskDistances = [];
+            $totalBerangkat = 0;
+
+            foreach ($tasksWithOdo as $t) {
+                $odo = (float) $t->completed_odometer;
+                $seg = max(0, $odo - $prevKm);
+                $taskDistances[$t->id] = $seg;
+                $totalBerangkat += $seg;
+                $prevKm = max($prevKm, $odo);
+            }
+
+            if ($totalBerangkat > 0) {
+                $itemCountPerTask = $allItems->groupBy('task_id')->map->count();
+                foreach ($taskDistances as $tId => $seg) {
+                    $cnt = max(1, $itemCountPerTask[$tId] ?? 1);
+                    $taskSegmentRatio[$tId] = ($seg / $totalBerangkat) / $cnt;
+                }
+            }
+        }
         
         $result = [];
         
@@ -188,8 +243,10 @@ class HppCalculationService
             $description = $item->item_description ?? 'Paket/Barang';
             $unit = $item->unit ?? 'pcs';
             
-            // a. Rasio Jarak (20%): Dibagi rata proporsional per titik/baris barang yang diantar
-            $rasioJarak = $totalItemsCount > 0 ? (1 / $totalItemsCount) : 0;
+            // a. Rasio Jarak (20%): Berdasarkan jarak segmen completed_odometer antar titik stop (fallback: bagi rata per baris)
+            $rasioJarak = !empty($taskSegmentRatio)
+                ? ($taskSegmentRatio[$item->task_id] ?? 0)
+                : ($totalItemsCount > 0 ? (1 / $totalItemsCount) : 0);
 
             // b. Rasio Nilai Barang (80%): Berdasarkan proporsi nilai rupiah barang
             $rasioNilai = $totalNilai > 0 ? ($nilaiBaris / $totalNilai) : ($totalItemsCount > 0 ? (1 / $totalItemsCount) : 0);

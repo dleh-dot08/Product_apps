@@ -1263,53 +1263,58 @@
                 <span class="log-count-badge">{{ $shifts->total() ?? $shifts->count() }} perjalanan</span>
             </div>
 
-            <div class="ritase-filterbar">
-                <div class="filter-search">
+            <form method="GET" action="{{ route('hpp.index') }}" id="ritaseFilterForm" class="ritase-filterbar" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
+                <div class="filter-search" style="flex: 1 1 220px; min-width: 200px;">
                     <i class="fas fa-magnifying-glass"></i>
-                    <input type="text" id="ritaseSearch" placeholder="Cari driver / kendaraan / delivery...">
+                    <input type="text" name="search" id="ritaseSearch" value="{{ request('search') }}" placeholder="Cari driver / kendaraan / SO / PO...">
                 </div>
 
-                <div class="ritase-filter-label">
+                <div class="ritase-filter-label" style="flex: 0 0 auto;">
                     <span>Status</span>
-                    <select id="ritaseStatusFilter">
+                    <select name="status" id="ritaseStatusFilter" onchange="this.form.submit()">
                         <option value="">Semua Status</option>
-                        <option value="completed">Completed</option>
-                        <option value="trip">On Trip</option>
-                        <option value="planned">Planned</option>
+                        <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>Completed</option>
+                        <option value="trip" {{ request('status') === 'trip' ? 'selected' : '' }}>On Trip</option>
+                        <option value="planned" {{ request('status') === 'planned' ? 'selected' : '' }}>Planned</option>
                     </select>
                 </div>
 
-                <div class="ritase-filter-label">
+                <div class="ritase-filter-label" style="flex: 0 0 auto;">
                     <span>Driver</span>
-                    <select id="ritaseDriverFilter">
+                    <select name="driver" id="ritaseDriverFilter" onchange="this.form.submit()" style="min-width: 120px;">
                         <option value="">Semua Driver</option>
-                        @foreach($driverFilterOptions as $driverName)
-                            <option value="{{ strtolower($driverName) }}">{{ $driverName }}</option>
+                        @foreach(($allDriverOptions ?? $driverFilterOptions) as $driverName)
+                            <option value="{{ strtolower($driverName) }}" {{ strtolower(request('driver', '')) === strtolower($driverName) ? 'selected' : '' }}>{{ $driverName }}</option>
                         @endforeach
                     </select>
                 </div>
 
-                <div class="ritase-filter-label">
+                <div class="ritase-filter-label" style="flex: 0 0 auto;">
                     <span>Kendaraan</span>
-                    <select id="ritaseVehicleFilter">
+                    <select name="vehicle" id="ritaseVehicleFilter" onchange="this.form.submit()" style="min-width: 120px;">
                         <option value="">Semua Kendaraan</option>
-                        @foreach($vehicleFilterOptions as $plate)
-                            <option value="{{ strtolower($plate) }}">{{ $plate }}</option>
+                        @foreach(($allVehicleOptions ?? $vehicleFilterOptions) as $plate)
+                            <option value="{{ strtolower($plate) }}" {{ strtolower(request('vehicle', '')) === strtolower($plate) ? 'selected' : '' }}>{{ $plate }}</option>
                         @endforeach
                     </select>
                 </div>
 
-                <button type="button" class="btn-filter-reset" id="ritaseResetFilter">
+                <button type="submit" class="btn btn-sm btn-primary fw-semibold px-3" style="flex: 0 0 auto; width: auto; height: 36px; border-radius: 9px; font-size: 11px;">
+                    <i class="fas fa-filter me-1"></i> Filter
+                </button>
+
+                <a href="{{ route('hpp.index', ['per_page' => request('per_page', 10)]) }}" class="btn-filter-reset text-decoration-none d-inline-flex align-items-center gap-1" id="ritaseResetFilter" style="flex: 0 0 auto; width: auto;">
                     <i class="fas fa-rotate-left"></i>
                     Reset
-                </button>
+                </a>
                 @if(auth()->check() && auth()->user()->hasPermission('Export Data'))
-                <a href="{{ route('hpp.export') }}" class="btn-hpp-export" style="height: 36px; padding: 0 14px; font-size: 10px; border-radius: 9px; box-shadow:none;">
+                <a href="{{ route('hpp.export', request()->query()) }}" class="btn-hpp-export" style="flex: 0 0 auto; width: auto; height: 36px; padding: 0 14px; font-size: 10px; border-radius: 9px; box-shadow:none;">
                     <i class="fas fa-file-excel"></i>
                     Generate Excel
                 </a>
                 @endif
-            </div>
+            </form>
 
             <div class="ritase-table-wrap">
                 <table class="table ritase-table">
@@ -1735,25 +1740,31 @@
                                                     </div>
                                                     
                                                     <div class="row">
-                                                        <div class="col-md-3 col-sm-6 mb-2">
+                                                        <div class="col-md col-sm-6 mb-2">
                                                             <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
                                                                 <div class="text-muted mb-1" style="font-size: 10px; font-weight:700; text-transform:uppercase;">Biaya BBM</div>
                                                                 <div class="font-weight-bold" style="color:#0f172a;">Rp {{ number_format($shift->calc_details['costs']['fuel'], 0, ',', '.') }}</div>
                                                             </div>
                                                         </div>
-                                                        <div class="col-md-3 col-sm-6 mb-2">
+                                                        <div class="col-md col-sm-6 mb-2">
                                                             <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
                                                                 <div class="text-muted mb-1" style="font-size: 10px; font-weight:700; text-transform:uppercase;">Biaya Manpower</div>
                                                                 <div class="font-weight-bold" style="color:#0f172a;">Rp {{ number_format($shift->calc_details['costs']['manpower'], 0, ',', '.') }}</div>
                                                             </div>
                                                         </div>
-                                                        <div class="col-md-3 col-sm-6 mb-2">
+                                                        <div class="col-md col-sm-6 mb-2">
                                                             <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
                                                                 <div class="text-muted mb-1" style="font-size: 10px; font-weight:700; text-transform:uppercase;">Tol & Parkir</div>
                                                                 <div class="font-weight-bold" style="color:#0f172a;">Rp {{ number_format($shift->calc_details['costs']['toll'] + $shift->calc_details['costs']['parking'], 0, ',', '.') }}</div>
                                                             </div>
                                                         </div>
-                                                        <div class="col-md-3 col-sm-6 mb-2">
+                                                        <div class="col-md col-sm-6 mb-2">
+                                                            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+                                                                <div class="text-muted mb-1" style="font-size: 10px; font-weight:700; text-transform:uppercase;">Depresiasi Aset / Mobil</div>
+                                                                <div class="font-weight-bold" style="color:#0f172a;">Rp {{ number_format(($shift->calc_details['costs']['depreciation'] ?? 0) + ($shift->calc_details['costs']['other'] ?? 0), 0, ',', '.') }}</div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md col-sm-6 mb-2">
                                                             <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px;">
                                                                 <div class="text-primary mb-1" style="font-size: 10px; font-weight:800; text-transform:uppercase;">Total Biaya</div>
                                                                 <div class="font-weight-bold text-primary" style="font-size: 15px;">Rp {{ number_format($shift->calc_details['costs']['total'], 0, ',', '.') }}</div>
@@ -1972,6 +1983,8 @@
         const countLabel = document.getElementById('visibleRitaseCount');
 
         function applyFilters() {
+            // Filtering is handled server-side via #ritaseFilterForm
+            return;
             const searchValue = (searchInput?.value || '').trim().toLowerCase();
             const statusValue = statusFilter?.value || '';
             const driverValue = (driverFilter?.value || '').toLowerCase();

@@ -2,7 +2,8 @@
 
 namespace App\Exports;
 
-use App\Models\Trip;
+use App\Models\Shift;
+use App\Services\HppCalculationService;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
@@ -23,13 +24,19 @@ class LogRitaseSheet implements FromCollection, WithHeadings, WithTitle, WithMap
 
     public function collection()
     {
-        $query = Trip::with(['vehicle', 'driver'])->orderBy('date', 'desc');
+        $query = Shift::with([
+            'vehicle',
+            'driver',
+            'pickupTasks.items',
+            'deliveryAssignments.salesOrder.items',
+            'expenses',
+        ])->orderBy('work_date', 'desc')->orderBy('check_in_at', 'desc');
 
         if (!empty($this->filters['start_date'])) {
-            $query->whereDate('date', '>=', $this->filters['start_date']);
+            $query->whereDate('work_date', '>=', $this->filters['start_date']);
         }
         if (!empty($this->filters['end_date'])) {
-            $query->whereDate('date', '<=', $this->filters['end_date']);
+            $query->whereDate('work_date', '<=', $this->filters['end_date']);
         }
         if (!empty($this->filters['driver_id'])) {
             $query->where('driver_id', $this->filters['driver_id']);
@@ -59,30 +66,37 @@ class LogRitaseSheet implements FromCollection, WithHeadings, WithTitle, WithMap
         ];
     }
 
-    public function map($trip): array
+    public function map($shift): array
     {
         $tanggal = null;
-        if (!empty($trip->date)) {
+        if (!empty($shift->work_date)) {
             try {
-                $tanggal = Date::dateTimeToExcel(Carbon::parse($trip->date)->startOfDay());
+                $tanggal = Date::dateTimeToExcel(Carbon::parse($shift->work_date)->startOfDay());
             } catch (\Exception $e) {
                 $tanggal = null;
             }
         }
 
+        $distanceKm = ($shift->end_odometer !== null && $shift->start_odometer !== null)
+            ? max(0, $shift->end_odometer - $shift->start_odometer)
+            : 0;
+
+        $hpp = app(HppCalculationService::class)->getSavedOrCalculateProrata($shift);
+        $costs = $hpp['costs'] ?? [];
+
         return [
-            $trip->id,
+            $shift->id,
             $tanggal,
-            $trip->vehicle->plate_number ?? '-',
-            $trip->driver->full_name ?? '-',
-            $trip->distance_km,
-            $trip->fuel_cost,
-            $trip->manpower_cost,
-            $trip->toll_cost,
-            $trip->parking_cost,
-            $trip->other_cost,
-            $trip->total_cost,
-            $trip->status
+            $shift->vehicle->plate_number ?? '-',
+            $shift->driver->full_name ?? $shift->driver->name ?? '-',
+            $distanceKm,
+            $costs['fuel'] ?? 0,
+            $costs['manpower'] ?? 0,
+            $costs['toll'] ?? 0,
+            $costs['parking'] ?? 0,
+            $costs['other'] ?? 0,
+            $costs['total'] ?? 0,
+            $shift->check_out_at ? 'completed' : 'active',
         ];
     }
 
