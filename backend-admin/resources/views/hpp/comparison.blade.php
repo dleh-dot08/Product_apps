@@ -9,9 +9,14 @@
 
     $startOdo = (float) ($selectedShift->start_odometer ?? 0);
     $endOdo = (float) ($selectedShift->end_odometer ?? 0);
-    $konsumsiBbm = (float) ($selectedShift->vehicle->fuel_consumption ?? 10);
+    $konsumsiBbm = ($selectedShift && $selectedShift->vehicle && $selectedShift->vehicle->km_per_liter > 0)
+        ? (float) $selectedShift->vehicle->km_per_liter
+        : (float) ($selectedShift->km_per_liter ?? 10);
     if ($konsumsiBbm <= 0) $konsumsiBbm = 10;
-    $hargaBbm = (float) ($selectedShift->fuel_price ?? 15000);
+
+    $hargaBbm = ($selectedShift && $selectedShift->vehicle && $selectedShift->vehicle->fuel_price_per_liter > 0)
+        ? (float) $selectedShift->vehicle->fuel_price_per_liter
+        : (float) ($selectedShift->fuel_price_per_liter ?? 15000);
     if ($hargaBbm <= 0) $hargaBbm = 15000;
 
     $jamKerja = 8;
@@ -24,78 +29,109 @@
 
     $destList = [];
     $itemsList = [];
+    $lastCompletedOdo = $startOdo;
 
     if ($selectedShift) {
-        $assignments = $selectedShift->deliveryAssignments;
-        $pickups = $selectedShift->pickupTasks;
-        $totalStops = $assignments->count() + $pickups->count();
+        $tasks = collect()
+            ->merge($selectedShift->deliveryAssignments)
+            ->merge($selectedShift->pickupTasks)
+            ->sortBy(fn($t) => ($t->completed_odometer ?? 0) > 0 ? $t->completed_odometer : PHP_INT_MAX)
+            ->values();
+
+        $totalStops = $tasks->count();
         $actualSpan = max(0, $endOdo - $startOdo);
         $stepKm = $totalStops > 0 && $actualSpan > 0 ? round($actualSpan / $totalStops, 1) : 25;
         $runningOdo = $startOdo;
 
         $idxCounter = 1;
-        foreach ($assignments as $da) {
-            $so = $da->salesOrder;
-            if (!$so) continue;
-            $soCode = $so->so_number ?? ('SO-' . $idxCounter);
-            $runningOdo += $stepKm;
-            $destList[] = [
-                'so' => $soCode,
-                'odometer' => round($runningOdo, 1),
-                'jarak1Arah' => (float) ($so->distance_km ?? 25),
-                'ket' => ($so->customer_name ?? 'Tujuan ' . $idxCounter) . ' (Delivery)',
-            ];
+        foreach ($tasks as $task) {
+            $isDelivery = $task instanceof \App\Models\DeliveryAssignment;
+            $completedOdo = (float) ($task->completed_odometer ?? 0);
+            if ($completedOdo > 0) {
+                $runningOdo = $completedOdo;
+                $lastCompletedOdo = max($lastCompletedOdo, $completedOdo);
+            } else {
+                $runningOdo += $stepKm;
+            }
 
-            if ($so->items && $so->items->count() > 0) {
-                foreach ($so->items as $it) {
+            if ($isDelivery) {
+                $so = $task->salesOrder;
+                if (!$so) continue;
+                $soCode = $so->so_number ?? ('SO-' . $idxCounter);
+                $destList[] = [
+                    'so' => $soCode,
+                    'odometer' => round($runningOdo, 1),
+                    'jarak1Arah' => (float) ($so->distance_km ?? 25),
+                    'ket' => ($so->customer_name ?? 'Tujuan ' . $idxCounter) . ' (Delivery)',
+                ];
+
+                if ($so->items && $so->items->count() > 0) {
+                    foreach ($so->items as $it) {
+                        $qty = max(1, (float) ($it->quantity ?? 1));
+                        $lineTotal = (float) ($it->line_total ?? 0);
+                        if ($lineTotal <= 0) {
+                            $lineTotal = (float) ($it->price ?? $it->unit_price ?? 0) * $qty;
+                        }
+                        $unitPrice = $qty > 0 ? ($lineTotal / $qty) : $lineTotal;
+                        $itemsList[] = [
+                            'so' => $soCode,
+                            'name' => $it->item_description ?? $it->item_name ?? $it->product_name ?? 'Barang Pengiriman',
+                            'price' => round($unitPrice, 2),
+                            'qty' => $qty,
+                        ];
+                    }
+                } else {
+                    $qty = max(1, (float) ($so->ordered_quantity ?? 1));
+                    $lineTotal = (float) ($so->total_amount ?? 0);
                     $itemsList[] = [
                         'so' => $soCode,
-                        'name' => $it->item_name ?? $it->product_name ?? 'Barang',
-                        'price' => (float) ($it->price ?? 0),
-                        'qty' => (float) ($it->quantity ?? 1),
+                        'name' => $so->item_description ?? 'Barang Pengiriman',
+                        'price' => $qty > 0 ? round($lineTotal / $qty, 2) : $lineTotal,
+                        'qty' => $qty,
                     ];
                 }
             } else {
-                $itemsList[] = [
-                    'so' => $soCode,
-                    'name' => 'Total Nilai SO',
-                    'price' => (float) ($so->total_amount ?? 0),
-                    'qty' => 1,
+                $ptCode = $task->reference_number ?? ('PICKUP-' . $idxCounter);
+                $destList[] = [
+                    'so' => $ptCode,
+                    'odometer' => round($runningOdo, 1),
+                    'jarak1Arah' => 25,
+                    'ket' => ($task->pickup_name ?? $task->destination_name ?? 'Tujuan ' . $idxCounter) . ' (Pickup)',
                 ];
-            }
-            $idxCounter++;
-        }
 
-        foreach ($pickups as $pt) {
-            $ptCode = $pt->reference_number ?? ('PICKUP-' . $idxCounter);
-            $runningOdo += $stepKm;
-            $destList[] = [
-                'so' => $ptCode,
-                'odometer' => round($runningOdo, 1),
-                'jarak1Arah' => 25,
-                'ket' => ($pt->pickup_name ?? $pt->destination_name ?? 'Tujuan ' . $idxCounter) . ' (Pickup)',
-            ];
-
-            if ($pt->items && $pt->items->count() > 0) {
-                foreach ($pt->items as $it) {
+                if ($task->items && $task->items->count() > 0) {
+                    foreach ($task->items as $it) {
+                        $qty = max(1, (float) ($it->quantity ?? 1));
+                        $lineTotal = (float) ($it->line_total ?? 0);
+                        if ($lineTotal <= 0) {
+                            $lineTotal = (float) ($it->price ?? $it->unit_price ?? 0) * $qty;
+                        }
+                        $unitPrice = $qty > 0 ? ($lineTotal / $qty) : $lineTotal;
+                        $itemsList[] = [
+                            'so' => $ptCode,
+                            'name' => $it->item_description ?? $it->item_name ?? $it->description ?? 'Barang Pickup',
+                            'price' => round($unitPrice, 2),
+                            'qty' => $qty,
+                        ];
+                    }
+                } else {
+                    $qty = max(1, (float) ($task->quantity ?? 1));
+                    $lineTotal = (float) ($task->line_total ?? $task->total_amount ?? 0);
                     $itemsList[] = [
                         'so' => $ptCode,
-                        'name' => $it->item_name ?? $it->description ?? 'Barang Pickup',
-                        'price' => (float) ($it->price ?? 0),
-                        'qty' => (float) ($it->quantity ?? 1),
+                        'name' => $task->item_description ?? 'Paket/Barang',
+                        'price' => $qty > 0 ? round($lineTotal / $qty, 2) : $lineTotal,
+                        'qty' => $qty,
                     ];
                 }
-            } else {
-                $itemsList[] = [
-                    'so' => $ptCode,
-                    'name' => 'Total Nilai Pickup',
-                    'price' => (float) ($pt->total_amount ?? 0),
-                    'qty' => 1,
-                ];
             }
             $idxCounter++;
         }
     }
+
+    $jarakPulang = ($endOdo > $lastCompletedOdo && $lastCompletedOdo > $startOdo)
+        ? round($endOdo - $lastCompletedOdo, 1)
+        : 0;
 
     $initParams = [
         'konsumsiBbm' => $konsumsiBbm,
@@ -105,7 +141,7 @@
         'odometerAwal' => $startOdo,
         'jamKerja' => $jamKerja,
         'hariTrip' => 1,
-        'jarakPulang' => 0,
+        'jarakPulang' => $jarakPulang,
         'tol' => (float) ($costs['toll'] ?? 0),
         'parkir' => (float) ($costs['parking'] ?? 0),
         'biayaLain' => (float) ($costs['other'] ?? 0),
@@ -180,6 +216,7 @@
         </div>
         <div style="display:flex; gap:10px; align-items:center;">
             <span class="cmp-badge">Akses Terbatas • Validasi HPP</span>
+            <button type="button" class="cmp-btn-outline" onclick="loadExcelExample()">Muat Contoh Excel (5 SO)</button>
             @if($selectedShift)
                 <button type="button" class="cmp-btn-outline" onclick="resetToDb()">Reset ke Data DB</button>
             @endif
@@ -379,6 +416,43 @@
         btn.classList.add('active');
     }
 
+    const EXCEL_EXAMPLE = {
+        params: {
+            konsumsiBbm: 10, biayaDriver: 20000, depresiasi: 300000, hargaBbm: 15000,
+            odometerAwal: 1000, jamKerja: 8, hariTrip: 1, jarakPulang: 300,
+            tol: 400000, parkir: 30000, biayaLain: 10000, bobotJarak: 0.2, bobotNilai: 0.8
+        },
+        destinations: [
+            { so: 'SO-1', odometer: 1080, jarak1Arah: 80, ket: 'Tujuan 1' },
+            { so: 'SO-2', odometer: 1125, jarak1Arah: 19, ket: 'Tujuan 2' },
+            { so: 'SO-3', odometer: 1185, jarak1Arah: 45, ket: 'Tujuan 3' },
+            { so: 'SO-4', odometer: 1220, jarak1Arah: 110, ket: 'Tujuan 4' },
+            { so: 'SO-5', odometer: 1300, jarak1Arah: 32, ket: 'Tujuan 5' }
+        ],
+        items: [
+            { so: 'SO-1', name: 'Barang A', price: 250000, qty: 4 },
+            { so: 'SO-1', name: 'Barang B', price: 1200000, qty: 3 },
+            { so: 'SO-1', name: 'Barang C', price: 85000, qty: 12 },
+            { so: 'SO-2', name: 'Barang A', price: 3500000, qty: 2 },
+            { so: 'SO-2', name: 'Barang B', price: 450000, qty: 5 },
+            { so: 'SO-2', name: 'Barang C', price: 175000, qty: 4 },
+            { so: 'SO-3', name: 'Barang A', price: 700000, qty: 6 },
+            { so: 'SO-3', name: 'Barang B', price: 2100000, qty: 3 },
+            { so: 'SO-3', name: 'Barang C', price: 125000, qty: 8 },
+            { so: 'SO-4', name: 'Barang A', price: 5000000, qty: 2 },
+            { so: 'SO-4', name: 'Barang B', price: 350000, qty: 4 },
+            { so: 'SO-4', name: 'Barang C', price: 900000, qty: 3 },
+            { so: 'SO-5', name: 'Barang A', price: 950000, qty: 3 },
+            { so: 'SO-5', name: 'Barang B', price: 175000, qty: 10 },
+            { so: 'SO-5', name: 'Barang C', price: 2500000, qty: 2 }
+        ]
+    };
+
+    function loadExcelExample() {
+        state = JSON.parse(JSON.stringify(EXCEL_EXAMPLE));
+        renderAll();
+    }
+
     function resetToDb() {
         state = JSON.parse(JSON.stringify(DB_INIT));
         renderAll();
@@ -422,8 +496,8 @@
         const totalFixedKm = rows.reduce((a, r) => a + r.fixedKm, 0);
 
         const currentRows = rows.map(r => {
-            const pctJarak = totalKmAktual > 0 ? r.segmen / totalKmAktual : 0;
-            const pctNilai = totalNilai > 0 ? r.nilai / totalNilai : 0;
+            const pctJarak = totalKmAktual > 0 ? r.segmen / totalKmAktual : (rows.length > 0 ? 1 / rows.length : 0);
+            const pctNilai = totalNilai > 0 ? r.nilai / totalNilai : (rows.length > 0 ? 1 / rows.length : 0);
             const bobot = p.bobotJarak * pctJarak + p.bobotNilai * pctNilai;
             const hpp = totalHpp * bobot;
             return { ...r, pctJarak, pctNilai, bobot, hpp, sisaNilai: r.nilai - hpp };
@@ -433,8 +507,8 @@
         const currentPctAllocated = totalHpp > 0 ? currentAllocated / totalHpp : 0;
 
         const proposedRows = rows.map(r => {
-            const pctJarak = totalFixedKm > 0 ? r.fixedKm / totalFixedKm : 0;
-            const pctNilai = totalNilai > 0 ? r.nilai / totalNilai : 0;
+            const pctJarak = totalFixedKm > 0 ? r.fixedKm / totalFixedKm : (rows.length > 0 ? 1 / rows.length : 0);
+            const pctNilai = totalNilai > 0 ? r.nilai / totalNilai : (rows.length > 0 ? 1 / rows.length : 0);
             const bobot = p.bobotJarak * pctJarak + p.bobotNilai * pctNilai;
             const hpp = totalHpp * bobot;
             return { ...r, pctJarak, pctNilai, bobot, hpp, sisaNilai: r.nilai - hpp };
