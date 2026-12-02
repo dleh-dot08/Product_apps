@@ -350,42 +350,110 @@
         </div>
 
         <!-- KPI SUMMARY CARDS -->
-        <section class="kpis">
-            <article class="kpi" style="--accent: var(--blue);">
+        <style>
+            .kpis.kpis-6 {
+                display: grid;
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                gap: 12px;
+            }
+            .kpis.kpis-6 .kpi {
+                padding: 14px 14px;
+                transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+                cursor: pointer;
+                text-decoration: none;
+            }
+            .kpis.kpis-6 .kpi:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+            }
+            .kpis.kpis-6 .kpi .value {
+                font-size: 1.25rem;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .kpis.kpis-6 .kpi .kpi-label {
+                font-size: 0.68rem;
+            }
+            @media (max-width: 1199.98px) {
+                .kpis.kpis-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            }
+            @media (max-width: 767.98px) {
+                .kpis.kpis-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            }
+        </style>
+        <section class="kpis kpis-6">
+            <a href="{{ route('ekspedisi.index', array_merge(request()->except('page'), ['status' => request('status') === 'on_delivery' ? null : 'on_delivery'])) }}"
+               class="kpi"
+               style="--accent: var(--blue); {{ request('status') === 'on_delivery' ? 'border: 2px solid var(--blue); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);' : '' }}"
+               title="Klik untuk filter Dalam Perjalanan (klik ulang untuk reset)">
                 <div class="kpi-head">
                     <span class="tile-icon"><i class="fa-solid fa-truck-fast"></i></span>
                     <span class="kpi-label">Dalam perjalanan</span>
                 </div>
                 <div class="value">{{ number_format($stats['total_active']) }}</div>
-                <small>Status On Delivery</small>
-            </article>
+                <small>Status On Delivery {{ request('status') === 'on_delivery' ? '• Aktif' : '' }}</small>
+            </a>
 
-            <article class="kpi" style="--accent: var(--green);">
+            <a href="{{ route('ekspedisi.index', array_merge(request()->except('page'), ['status' => request('status') === 'delivered' ? null : 'delivered'])) }}"
+               class="kpi"
+               style="--accent: var(--green); {{ request('status') === 'delivered' ? 'border: 2px solid var(--green); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);' : '' }}"
+               title="Klik untuk filter Telah Terkirim (klik ulang untuk reset)">
                 <div class="kpi-head">
                     <span class="tile-icon" style="background: color-mix(in srgb, var(--green) 12%, var(--panel));"><i class="fa-solid fa-circle-check"></i></span>
                     <span class="kpi-label">Telah terkirim</span>
                 </div>
                 <div class="value">{{ number_format($stats['total_delivered']) }}</div>
-                <small>POD tiba di tujuan</small>
-            </article>
+                <small>POD tiba di tujuan {{ request('status') === 'delivered' ? '• Aktif' : '' }}</small>
+            </a>
 
-            <article class="kpi" style="--accent: var(--purple);">
+            <a href="{{ route('ekspedisi.index') }}"
+               class="kpi"
+               style="--accent: var(--purple);"
+               title="Klik untuk tampilkan semua & reset filter">
                 <div class="kpi-head">
                     <span class="tile-icon" style="background: color-mix(in srgb, var(--purple) 12%, var(--panel));"><i class="fa-solid fa-boxes-stacked"></i></span>
                     <span class="kpi-label">Total muatan</span>
                 </div>
                 <div class="value">{{ number_format($stats['total_colli']) }} Koli</div>
                 <small>Akumulasi barang kirim</small>
-            </article>
+            </a>
 
-            <article class="kpi" style="--accent: var(--orange);">
+            <a href="{{ route('ekspedisi.index') }}"
+               class="kpi"
+               style="--accent: var(--orange);"
+               title="Klik untuk tampilkan semua & reset filter">
                 <div class="kpi-head">
                     <span class="tile-icon" style="background: color-mix(in srgb, var(--orange) 12%, var(--panel));"><i class="fa-solid fa-wallet"></i></span>
                     <span class="kpi-label">Total biaya ongkir</span>
                 </div>
                 <div class="value money">Rp {{ number_format($stats['total_cost'], 0, ',', '.') }}</div>
                 <small>Biaya vendor 3PL</small>
-            </article>
+            </a>
+
+            <a href="{{ route('ekspedisi.index', array_merge(request()->except('page'), ['cost_status' => request('cost_status') === 'estimated' ? null : 'estimated'])) }}"
+               class="kpi"
+               style="--accent: #f59e0b; {{ request('cost_status') === 'estimated' ? 'border: 2px solid #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);' : '' }}"
+               title="Klik untuk filter ongkir Estimasi (klik ulang untuk reset)">
+                <div class="kpi-head">
+                    <span class="tile-icon" style="background: rgba(245, 158, 11, 0.12); color: #d97706;"><i class="fa-solid fa-hourglass-half"></i></span>
+                    <span class="kpi-label">Ongkir Estimasi</span>
+                </div>
+                <div class="value money">Rp {{ number_format($stats['total_estimated_cost'], 0, ',', '.') }}</div>
+                <small>{{ number_format($stats['count_estimated']) }} Ekspedisi {{ request('cost_status') === 'estimated' ? '• Aktif' : '' }}</small>
+            </a>
+
+            <a href="{{ route('ekspedisi.index', array_merge(request()->except('page'), ['cost_status' => request('cost_status') === 'final' ? null : 'final'])) }}"
+               class="kpi"
+               style="--accent: var(--green); {{ request('cost_status') === 'final' ? 'border: 2px solid var(--green); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);' : '' }}"
+               title="Klik untuk filter ongkir Final (klik ulang untuk reset)">
+                <div class="kpi-head">
+                    <span class="tile-icon" style="background: color-mix(in srgb, var(--green) 12%, var(--panel)); color: var(--green);"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+                    <span class="kpi-label">Ongkir Final</span>
+                </div>
+                <div class="value money">Rp {{ number_format($stats['total_final_cost'], 0, ',', '.') }}</div>
+                <small>{{ number_format($stats['count_final']) }} Ekspedisi {{ request('cost_status') === 'final' ? '• Aktif' : '' }}</small>
+            </a>
         </section>
 
         <style>
@@ -406,6 +474,20 @@
         <div class="card data-card border-0 shadow-sm mb-4">
             <div class="card-header bg-transparent py-3 px-3 border-bottom">
                 <form method="GET" action="{{ route('ekspedisi.index') }}" class="row g-2 align-items-center">
+                    @if(request()->filled('cost_status'))
+                        <input type="hidden" name="cost_status" value="{{ request('cost_status') }}">
+                        <div class="col-12 d-flex align-items-center justify-content-between pt-1">
+                            <span class="small text-muted">
+                                Filter KPI aktif:
+                                <span class="badge {{ request('cost_status') === 'final' ? 'bg-success-subtle text-success border border-success' : 'bg-warning-subtle text-warning-emphasis border border-warning' }}">
+                                    Ongkir {{ request('cost_status') === 'final' ? 'Final' : 'Estimasi' }}
+                                </span>
+                            </span>
+                            <a href="{{ route('ekspedisi.index', request()->except(['cost_status', 'page'])) }}" class="btn btn-sm btn-outline-danger py-0 px-2">
+                                <i class="fa-solid fa-rotate-left me-1"></i> Reset Filter
+                            </a>
+                        </div>
+                    @endif
                     <div class="col-12 col-md-4">
                         <div class="input-group">
                             <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
@@ -566,7 +648,12 @@
                                         </div>
                                     </td>
                                     <td class="text-end font-monospace fw-bold text-primary">
-                                        Rp {{ number_format($item->cost_amount, 0, ',', '.') }}
+                                        <div>Rp {{ number_format($item->cost_amount, 0, ',', '.') }}</div>
+                                        @if($item->cost_status === 'final')
+                                            <span class="badge bg-success-subtle text-success border border-success" style="font-size: 0.65rem;">Final</span>
+                                        @elseif($item->cost_status === 'estimated')
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning" style="font-size: 0.65rem;">Estimasi</span>
+                                        @endif
                                     </td>
                                     <td class="text-center small">
                                         <div><span class="text-muted">Kirim:</span> <span class="fw-semibold">{{ $item->shipping_date ? $item->shipping_date->translatedFormat('d M Y') : '-' }}</span></div>
@@ -902,7 +989,15 @@
                                     <input type="number" step="0.1" name="weight_kg" class="form-control exp-form-control text-center" placeholder="Kg">
                                 </div>
                                 <div class="col-4 col-md-6">
-                                    <label class="exp-form-label">Biaya Ongkos Kirim Vendor (Rp) <span class="text-danger">*</span></label>
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <label class="exp-form-label mb-0">Biaya Ongkos Kirim Vendor (Rp) <span class="text-danger">*</span></label>
+                                        <div class="btn-group btn-group-sm" role="group" aria-label="Status Biaya Ongkir">
+                                            <input type="radio" class="btn-check" name="cost_status" id="create_cost_status_estimated" value="estimated" checked>
+                                            <label class="btn btn-outline-warning fw-semibold py-0 px-2" for="create_cost_status_estimated" style="font-size: 0.72rem;">Estimasi</label>
+                                            <input type="radio" class="btn-check" name="cost_status" id="create_cost_status_final" value="final">
+                                            <label class="btn btn-outline-success fw-semibold py-0 px-2" for="create_cost_status_final" style="font-size: 0.72rem;">Final</label>
+                                        </div>
+                                    </div>
                                     <div class="input-group">
                                         <span class="input-group-text bg-white fw-bold text-primary">Rp</span>
                                         <input type="number" name="cost_amount" min="0" required class="form-control exp-form-control fw-extrabold text-primary" placeholder="0">
@@ -1162,7 +1257,15 @@
                                     <input type="number" step="0.1" name="weight_kg" id="edit_weight_kg" class="form-control exp-form-control text-center">
                                 </div>
                                 <div class="col-4 col-md-2">
-                                    <label class="exp-form-label">Ongkir (Rp) <span class="text-danger">*</span></label>
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <label class="exp-form-label mb-0">Ongkir (Rp) <span class="text-danger">*</span></label>
+                                        <div class="btn-group btn-group-sm" role="group" aria-label="Status Biaya Ongkir Edit">
+                                            <input type="radio" class="btn-check" name="cost_status" id="edit_cost_status_estimated" value="estimated">
+                                            <label class="btn btn-outline-warning fw-semibold py-0 px-1" for="edit_cost_status_estimated" style="font-size: 0.65rem;">Est</label>
+                                            <input type="radio" class="btn-check" name="cost_status" id="edit_cost_status_final" value="final">
+                                            <label class="btn btn-outline-success fw-semibold py-0 px-1" for="edit_cost_status_final" style="font-size: 0.65rem;">Final</label>
+                                        </div>
+                                    </div>
                                     <input type="number" name="cost_amount" id="edit_cost_amount" min="0" required class="form-control exp-form-control text-primary fw-bold text-end">
                                 </div>
                             </div>
@@ -1964,6 +2067,9 @@
                     document.getElementById('edit_total_colli').dataset.manualEdited = 'false';
                     document.getElementById('edit_weight_kg').value = data.weight_kg || '';
                     document.getElementById('edit_cost_amount').value = data.cost_amount || 0;
+                    const costStatus = data.cost_status || 'estimated';
+                    document.getElementById('edit_cost_status_estimated').checked = (costStatus !== 'final');
+                    document.getElementById('edit_cost_status_final').checked = (costStatus === 'final');
                     document.getElementById('edit_shipping_date').value = parseDateForInput(data.shipping_date);
                     document.getElementById('edit_estimated_arrival_date').value = parseDateForInput(data.estimated_arrival_date);
                     document.getElementById('edit_status').value = data.status || 'on_delivery';

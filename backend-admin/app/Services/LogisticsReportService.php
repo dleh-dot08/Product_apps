@@ -727,8 +727,27 @@ class LogisticsReportService
                     if (!$ref) $ref = '-';
                     if (!$cust) $cust = '-';
 
-                    // Prorata biaya shift per task
-                    $ratio = 1 / $taskCount;
+                    // Prorata biaya shift per task berdasarkan HPP Prorata (sama dengan Tab 1 & HPP Ritase)
+                    $allocations = collect($hppCalc['allocations'] ?? []);
+                    $prorataCost = null;
+                    if ($allocations->isNotEmpty() && $ref !== '-') {
+                        $matchedKey = $allocations->search(function ($alloc) use ($ref) {
+                            return strtoupper(trim($alloc['ref_no'] ?? '')) === strtoupper(trim($ref));
+                        });
+                        if ($matchedKey !== false) {
+                            $prorataCost = (float) ($allocations[$matchedKey]['hpp_per_baris'] ?? 0);
+                            // Remove matched allocation so duplicate ref_no in same shift gets its own row's hpp_per_baris
+                            $allocations->forget($matchedKey);
+                            $hppCalc['allocations'] = $allocations->all();
+                        }
+                    }
+
+                    $totalShiftCost = (float) ($costs['total'] ?? 0);
+                    if ($prorataCost !== null && $totalShiftCost > 0) {
+                        $ratio = $prorataCost / $totalShiftCost;
+                    } else {
+                        $ratio = 1 / $taskCount;
+                    }
 
                     // Nilai barang task dari line_total, items (qty x unit_price), atau SO/PO Akurasi
                     $taskValue = 0;

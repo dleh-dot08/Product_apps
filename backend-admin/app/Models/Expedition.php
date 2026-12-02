@@ -34,6 +34,7 @@ class Expedition extends Model
         'total_colli',
         'weight_kg',
         'cost_amount',
+        'cost_status',
         'payment_method',
         'shipping_date',
         'estimated_arrival_date',

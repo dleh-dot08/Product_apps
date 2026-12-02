@@ -35,6 +35,9 @@ class LogisticsSummarySheet implements FromCollection, WithTitle, WithHeadings, 
         return [
             'Nomor SO',
             'Costumer',
+            'Driver',
+            'Mobil / Kendaraan',
+            'Tanggal Pengiriman',
             'Biaya Pengiriman Internal',
             'Biaya Expedisi',
             'Biaya Packaging',
@@ -44,9 +47,29 @@ class LogisticsSummarySheet implements FromCollection, WithTitle, WithHeadings, 
 
     public function map($row): array
     {
+        $tasks = $row['details']['internal_tasks'] ?? [];
+        $count = count($tasks);
+
+        if ($count === 0) {
+            $drivers = '-';
+            $vehicles = '-';
+            $dates = '-';
+        } elseif ($count === 1) {
+            $drivers = $tasks[0]['driver'] ?? '-';
+            $vehicles = $tasks[0]['vehicle'] ?? '-';
+            $dates = $tasks[0]['date'] ?? '-';
+        } else {
+            $drivers = collect($tasks)->map(fn($t, $i) => ($i + 1) . '. ' . ($t['driver'] ?? '-'))->implode(' | ');
+            $vehicles = collect($tasks)->map(fn($t, $i) => ($i + 1) . '. ' . ($t['vehicle'] ?? '-'))->implode(' | ');
+            $dates = collect($tasks)->map(fn($t, $i) => ($i + 1) . '. ' . ($t['date'] ?? '-'))->implode(' | ');
+        }
+
         return [
             $row['ref_no'] ?? '-',
             $row['customer'] ?? '-',
+            $drivers,
+            $vehicles,
+            $dates,
             (float)($row['internal_cost'] ?? 0),
             (float)($row['expedition_cost'] ?? 0),
             (float)($row['packaging_cost'] ?? 0),
@@ -57,10 +80,10 @@ class LogisticsSummarySheet implements FromCollection, WithTitle, WithHeadings, 
     public function columnFormats(): array
     {
         return [
-            'C' => '"Rp "#,##0',
-            'D' => '"Rp "#,##0',
-            'E' => '"Rp "#,##0',
             'F' => '"Rp "#,##0',
+            'G' => '"Rp "#,##0',
+            'H' => '"Rp "#,##0',
+            'I' => '"Rp "#,##0',
         ];
     }
 
