@@ -205,6 +205,39 @@ class TripHppController extends Controller
         return view('hpp.show', compact('shift', 'prorataDetails'));
     }
 
+    public function comparison(Request $request)
+    {
+        $shiftQuery = Shift::with(['vehicle', 'driver', 'deliveryAssignments.salesOrder.items', 'pickupTasks.items', 'expenses'])
+            ->where(function ($q) {
+                $q->has('deliveryAssignments')->orHas('pickupTasks');
+            })
+            ->orderBy('work_date', 'desc')
+            ->orderBy('id', 'desc');
+
+        if ($request->filled('start_date')) {
+            $shiftQuery->whereDate('work_date', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $shiftQuery->whereDate('work_date', '<=', $request->end_date);
+        }
+
+        $shiftsList = $shiftQuery->limit(50)->get();
+
+        $selectedShift = null;
+        if ($request->filled('shift_id')) {
+            $selectedShift = $shiftsList->firstWhere('id', (int) $request->shift_id)
+                ?? Shift::with(['vehicle', 'driver', 'deliveryAssignments.salesOrder.items', 'pickupTasks.items', 'expenses'])->find($request->shift_id);
+        } else {
+            $selectedShift = $shiftsList->first();
+        }
+
+        $prorataDetails = $selectedShift
+            ? $this->hppService->getSavedOrCalculateProrata($selectedShift)
+            : null;
+
+        return view('hpp.comparison', compact('shiftsList', 'selectedShift', 'prorataDetails'));
+    }
+
     public function export(Request $request)
     {
         $filters = [
