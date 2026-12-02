@@ -89,6 +89,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/hpp-ritase/recalculate', [\App\Http\Controllers\TripHppController::class, 'recalculateAll'])->name('hpp.recalculate');
     Route::get('/hpp-ritase/export', [\App\Http\Controllers\TripHppController::class, 'export'])->name('hpp.export')->middleware('permission:Export Data');
     Route::get('/hpp-ritase/validasi', [\App\Http\Controllers\HppValidasiController::class, 'index'])->name('hpp.validasi')->middleware('permission:Validasi HPP');
+    Route::get('/hpp-ritase/comparison', [\App\Http\Controllers\TripHppController::class, 'comparison'])->name('hpp.comparison')->middleware('permission:Validasi HPP');
     Route::put('/hpp-ritase/validasi/manpower/{id}', [\App\Http\Controllers\HppValidasiController::class, 'updateManpower'])->name('hpp.validasi.update.manpower')->middleware('permission:Validasi HPP');
     Route::put('/hpp-ritase/validasi/bbm/{id}', [\App\Http\Controllers\HppValidasiController::class, 'updateBbm'])->name('hpp.validasi.update.bbm')->middleware('permission:Validasi HPP');
     Route::get('/hpp-ritase/{id}', [\App\Http\Controllers\TripHppController::class, 'show'])->name('hpp.show')->middleware('permission:View HPP Ritase');

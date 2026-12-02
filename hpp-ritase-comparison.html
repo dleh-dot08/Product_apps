@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perbandingan HPP Ritase — Saat Ini vs Usulan Hybrid</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .header p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .kpi-sub.good { color: var(--success); font-weight: 600; }
+    .kpi-sub.warn { color: var(--warning); font-weight: 600; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .card-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .card-body {
+      padding: 20px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.total-row td {
+      background: var(--surface-alt);
+      font-weight: 700;
+      border-top: 2px solid var(--border);
+    }
+
+    /* Inputs */
+    input[type="number"], input[type="text"], select {
+      width: 100%;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+    input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--surface-alt); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--danger);
+      padding: 4px 8px;
+    }
+    .btn-danger-ghost:hover { background: var(--danger-soft); }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .tag-success { background: var(--success-soft); color: var(--success); }
+    .tag-warning { background: var(--warning-soft); color: var(--warning); }
+    .tag-danger { background: var(--danger-soft); color: var(--danger); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 20px;
+    }
+
+    .note-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+    .note-list li {
+      padding-left: 14px;
+      border-left: 3px solid var(--primary);
+    }
+    .note-list strong { color: var(--text); }
+
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>Perbandingan HPP Ritase — 5 SO</h1>
+        <p>Simulasi interaktif pemecahan HPP per ritase: <strong>Metode Saat Ini</strong> vs <strong>Metode Usulan (Hybrid 80% Nilai + 20% Fixed KM PP)</strong></p>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <span class="badge-pill">1 Ritase • 5 SO • Multi-Item</span>
+        <button class="btn" onclick="resetDefaults()">Reset Contoh</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-compare', this)">1. Ringkasan & Perbandingan</button>
+      <button class="tab-btn" onclick="switchTab('tab-input', this)">2. Input Data (Editable)</button>
+      <button class="tab-btn" onclick="switchTab('tab-current', this)">3. Detail Metode Saat Ini</button>
+      <button class="tab-btn" onclick="switchTab('tab-proposed', this)">4. Detail Metode Usulan</button>
+      <button class="tab-btn" onclick="switchTab('tab-guide', this)">5. Panduan & Logika</button>
+    </div>
+
+    <!-- TAB 1: RINGKASAN & PERBANDINGAN -->
+    <div id="tab-compare" class="tab-panel active">
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">A. Ringkasan Hasil</div>
+            <div class="card-subtitle">Perbandingan agregat 1 ritase antara metode saat ini dan metode usulan</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="summary-table"></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">B. Perbandingan HPP per SO</div>
+            <div class="card-subtitle">Alokasi HPP ke masing-masing SO berdasarkan nilai barang dan jarak</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="so-compare-table"></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">C. Catatan Penting</div>
+        </div>
+        <div class="card-body">
+          <ul class="note-list">
+            <li><strong>Parameter biaya:</strong> Konsumsi 10 KM/L, driver Rp20.000/jam, depresiasi Rp300.000/hari, BBM Rp15.000/L, jam kerja 8 jam, tol Rp400.000, parkir Rp30.000, biaya lain Rp10.000, jarak pulang 300 KM.</li>
+            <li><strong>Metode Saat Ini:</strong> Bobot jarak 20% + nilai 80%, dengan pembagi jarak total KM aktual (termasuk perjalanan pulang). Akibatnya, persentase jarak tidak mencapai 100% dan menyisakan HPP belum teralokasi.</li>
+            <li><strong>Metode Usulan:</strong> <code>Fixed KM PP = jarak kantor ke SO × 2</code>. Proporsi Fixed KM dinormalisasi terhadap total Fixed KM seluruh SO sehingga <strong>100% HPP ritase teralokasi</strong> (sisa Rp0).</li>
+            <li><strong>BBM tetap akurat:</strong> Biaya BBM tetap dihitung dari <strong>Total KM Aktual Odometer</strong>, bukan dari jumlah Fixed KM. Fixed KM hanya dipakai untuk pembagian biaya.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: INPUT DATA -->
+    <div id="tab-input" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">A. Parameter Biaya Ritase</div>
+              <div class="card-subtitle">Ubah angka untuk simulasi langsung</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="param-table"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">B. Data Tujuan & Odometer</div>
+              <div class="card-subtitle">Jarak kantor → SO (1 arah) & KM odometer saat tiba</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="dest-table"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">C. Detail Barang per SO</div>
+            <div class="card-subtitle">Dapat ditambah, dihapus, atau diedit langsung</div>
+          </div>
+          <button class="btn btn-primary" onclick="addItemRow()">+ Tambah Barang</button>
+        </div>
+        <div class="table-wrap">
+          <table id="items-table"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: METODE SAAT INI -->
+    <div id="tab-current" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">A. Total Biaya Ritase (Saat Ini)</div>
+          </div>
+          <div class="table-wrap">
+            <table id="current-cost-table"></table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">B. Alokasi HPP ke 5 SO (Saat Ini)</div>
+          </div>
+          <div class="table-wrap">
+            <table id="current-alloc-table"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: METODE USULAN -->
+    <div id="tab-proposed" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">A. Total Biaya Ritase (Usulan)</div>
+          </div>
+          <div class="table-wrap">
+            <table id="proposed-cost-table"></table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">B. Alokasi HPP ke 5 SO (Usulan Hybrid)</div>
+          </div>
+          <div class="table-wrap">
+            <table id="proposed-alloc-table"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: PANDUAN -->
+    <div id="tab-guide" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Panduan Pengisian & Logika Formula</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bagian</th>
+                <th>Yang Diisi / Rumus</th>
+                <th>Tujuan</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Parameter biaya</strong></td><td>Edit nilai pada tab Input Data</td><td>Atur konsumsi, harga BBM, driver, depresiasi, bobot</td><td>Bobot jarak + nilai harus 100%</td></tr>
+              <tr><td><strong>KM odometer tiba</strong></td><td>Angka odometer kumulatif saat tiba di SO</td><td>Menghitung jarak segmen aktual</td><td>Harus meningkat sesuai urutan perjalanan</td></tr>
+              <tr><td><strong>Jarak kantor ke SO</strong></td><td>Jarak satu arah dari kantor ke pelanggan</td><td>Dasar Fixed KM usulan</td><td>Tidak sama dengan odometer kumulatif</td></tr>
+              <tr><td><strong>Fixed KM PP</strong></td><td><code>Jarak kantor ke SO × 2</code></td><td>Beban jarak pulang-pergi per SO</td><td>Digunakan hanya untuk alokasi</td></tr>
+              <tr><td><strong>Detail barang</strong></td><td>SO, nama barang, harga satuan, qty</td><td>Hitung nilai setiap SO</td><td>Bisa lebih dari satu barang dan qty bebas</td></tr>
+              <tr><td><strong>Metode saat ini</strong></td><td>20% proporsi KM segmen aktual + 80% proporsi nilai</td><td>Pembanding formula existing</td><td>Dapat menyisakan HPP belum teralokasi</td></tr>
+              <tr><td><strong>Metode usulan</strong></td><td>20% proporsi Fixed KM PP + 80% proporsi nilai</td><td>Mendistribusikan 100% HPP ritase</td><td>Fixed KM dinormalisasi terhadap total Fixed KM</td></tr>
+              <tr><td><strong>HPP ritase</strong></td><td>BBM + tol + parkir + biaya lain + depresiasi + driver</td><td>Total biaya satu ritase</td><td>BBM berdasarkan total KM aktual</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_STATE = {
+      params: {
+        konsumsiBbm: 10,
+        biayaDriver: 20000,
+        depresiasi: 300000,
+        hargaBbm: 15000,
+        odometerAwal: 1000,
+        jamKerja: 8,
+        hariTrip: 1,
+        jarakPulang: 300,
+        tol: 400000,
+        parkir: 30000,
+        biayaLain: 10000,
+        bobotJarak: 0.2,
+        bobotNilai: 0.8
+      },
+      destinations: [
+        { so: 'SO-1', odometer: 1080, jarak1Arah: 80, ket: 'Tujuan 1' },
+        { so: 'SO-2', odometer: 1125, jarak1Arah: 19, ket: 'Tujuan 2' },
+        { so: 'SO-3', odometer: 1185, jarak1Arah: 45, ket: 'Tujuan 3' },
+        { so: 'SO-4', odometer: 1220, jarak1Arah: 110, ket: 'Tujuan 4' },
+        { so: 'SO-5', odometer: 1300, jarak1Arah: 32, ket: 'Tujuan 5' }
+      ],
+      items: [
+        { so: 'SO-1', name: 'Barang A', price: 250000, qty: 4 },
+        { so: 'SO-1', name: 'Barang B', price: 1200000, qty: 3 },
+        { so: 'SO-1', name: 'Barang C', price: 85000, qty: 12 },
+        { so: 'SO-2', name: 'Barang A', price: 3500000, qty: 2 },
+        { so: 'SO-2', name: 'Barang B', price: 450000, qty: 5 },
+        { so: 'SO-2', name: 'Barang C', price: 175000, qty: 4 },
+        { so: 'SO-3', name: 'Barang A', price: 700000, qty: 6 },
+        { so: 'SO-3', name: 'Barang B', price: 2100000, qty: 3 },
+        { so: 'SO-3', name: 'Barang C', price: 125000, qty: 8 },
+        { so: 'SO-4', name: 'Barang A', price: 5000000, qty: 2 },
+        { so: 'SO-4', name: 'Barang B', price: 350000, qty: 4 },
+        { so: 'SO-4', name: 'Barang C', price: 900000, qty: 3 },
+        { so: 'SO-5', name: 'Barang A', price: 950000, qty: 3 },
+        { so: 'SO-5', name: 'Barang B', price: 175000, qty: 10 },
+        { so: 'SO-5', name: 'Barang C', price: 2500000, qty: 2 }
+      ]
+    };
+
+    let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+
+    const fmtRp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    const fmtNum = (n, d = 0) => Number(n).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtPct = (n) => (n * 100).toFixed(2) + '%';
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function resetDefaults() {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      renderAll();
+    }
+
+    function calculate() {
+      const p = state.params;
+      const lastOdo = state.destinations[state.destinations.length - 1].odometer;
+      const totalKmAktual = (lastOdo - p.odometerAwal) + p.jarakPulang;
+      const biayaBbm = p.konsumsiBbm > 0 ? (totalKmAktual / p.konsumsiBbm) * p.hargaBbm : 0;
+      const biayaDepresiasi = p.depresiasi * p.hariTrip;
+      const biayaDriver = p.biayaDriver * p.jamKerja;
+      const totalHpp = biayaBbm + p.tol + p.parkir + p.biayaLain + biayaDepresiasi + biayaDriver;
+
+      // Nilai barang per SO
+      const nilaiMap = {};
+      state.destinations.forEach(d => nilaiMap[d.so] = 0);
+      state.items.forEach(it => {
+        if (nilaiMap[it.so] !== undefined) {
+          nilaiMap[it.so] += (Number(it.price) || 0) * (Number(it.qty) || 0);
+        }
+      });
+      const totalNilai = Object.values(nilaiMap).reduce((a, b) => a + b, 0);
+
+      // Segmen aktual & Fixed KM PP
+      let prevOdo = p.odometerAwal;
+      const rows = state.destinations.map(d => {
+        const segmen = Math.max(0, d.odometer - prevOdo);
+        prevOdo = d.odometer;
+        const fixedKm = d.jarak1Arah * 2;
+        const nilai = nilaiMap[d.so] || 0;
+        return { ...d, segmen, fixedKm, nilai };
+      });
+
+      const totalFixedKm = rows.reduce((a, r) => a + r.fixedKm, 0);
+
+      // Metode Saat Ini
+      const currentRows = rows.map(r => {
+        const pctJarak = totalKmAktual > 0 ? r.segmen / totalKmAktual : 0;
+        const pctNilai = totalNilai > 0 ? r.nilai / totalNilai : 0;
+        const bobot = p.bobotJarak * pctJarak + p.bobotNilai * pctNilai;
+        const hpp = totalHpp * bobot;
+        return { ...r, pctJarak, pctNilai, bobot, hpp, sisaNilai: r.nilai - hpp };
+      });
+      const currentAllocated = currentRows.reduce((a, r) => a + r.hpp, 0);
+      const currentUnallocated = totalHpp - currentAllocated;
+      const currentPctAllocated = totalHpp > 0 ? currentAllocated / totalHpp : 0;
+
+      // Metode Usulan
+      const proposedRows = rows.map(r => {
+        const pctJarak = totalFixedKm > 0 ? r.fixedKm / totalFixedKm : 0;
+        const pctNilai = totalNilai > 0 ? r.nilai / totalNilai : 0;
+        const bobot = p.bobotJarak * pctJarak + p.bobotNilai * pctNilai;
+        const hpp = totalHpp * bobot;
+        return { ...r, pctJarak, pctNilai, bobot, hpp, sisaNilai: r.nilai - hpp };
+      });
+      const proposedAllocated = proposedRows.reduce((a, r) => a + r.hpp, 0);
+      const proposedUnallocated = totalHpp - proposedAllocated;
+      const proposedPctAllocated = totalHpp > 0 ? proposedAllocated / totalHpp : 0;
+
+      return {
+        p, lastOdo, totalKmAktual, biayaBbm, biayaDepresiasi, biayaDriver, totalHpp,
+        totalNilai, totalFixedKm,
+        currentRows, currentAllocated, currentUnallocated, currentPctAllocated,
+        proposedRows, proposedAllocated, proposedUnallocated, proposedPctAllocated
+      };
+    }
+
+    function renderAll() {
+      const c = calculate();
+      renderKPIs(c);
+      renderSummary(c);
+      renderSoCompare(c);
+      renderInputs(c);
+      renderDetailTables(c);
+    }
+
+    function renderKPIs(c) {
+      document.getElementById('kpi-grid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Total HPP Ritase</div>
+          <div class="kpi-value">${fmtRp(c.totalHpp)}</div>
+          <div class="kpi-sub">Total KM Aktual: ${fmtNum(c.totalKmAktual)} KM</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Teralokasi (Saat Ini)</div>
+          <div class="kpi-value">${fmtRp(c.currentAllocated)}</div>
+          <div class="kpi-sub warn">${fmtPct(c.currentPctAllocated)} • Sisa ${fmtRp(c.currentUnallocated)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Teralokasi (Usulan)</div>
+          <div class="kpi-value">${fmtRp(c.proposedAllocated)}</div>
+          <div class="kpi-sub good">${fmtPct(c.proposedPctAllocated)} • Sisa ${fmtRp(c.proposedUnallocated)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Nilai Barang</div>
+          <div class="kpi-value">${fmtRp(c.totalNilai)}</div>
+          <div class="kpi-sub">Rasio HPP/Nilai: ${c.totalNilai > 0 ? fmtPct(c.totalHpp / c.totalNilai) : '0%'}</div>
+        </div>
+      `;
+    }
+
+    function renderSummary(c) {
+      document.getElementById('summary-table').innerHTML = `
+        <thead>
+          <tr>
+            <th>Indikator</th>
+            <th class="num">Metode Saat Ini</th>
+            <th class="num">Metode Usulan</th>
+            <th class="num">Selisih</th>
+            <th>Satuan</th>
+            <th>Catatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Total KM aktual</strong></td>
+            <td class="num">${fmtNum(c.totalKmAktual)}</td>
+            <td class="num">${fmtNum(c.totalKmAktual)}</td>
+            <td class="num">0</td>
+            <td>KM</td>
+            <td>Biaya BBM memakai KM aktual</td>
+          </tr>
+          <tr>
+            <td><strong>Total HPP ritase</strong></td>
+            <td class="num">${fmtRp(c.totalHpp)}</td>
+            <td class="num">${fmtRp(c.totalHpp)}</td>
+            <td class="num">${fmtRp(0)}</td>
+            <td>Rp</td>
+            <td>Sama pada kedua metode</td>
+          </tr>
+          <tr>
+            <td><strong>HPP teralokasi</strong></td>
+            <td class="num">${fmtRp(c.currentAllocated)}</td>
+            <td class="num">${fmtRp(c.proposedAllocated)}</td>
+            <td class="num">${fmtRp(c.proposedAllocated - c.currentAllocated)}</td>
+            <td>Rp</td>
+            <td>Metode usulan menargetkan 100%</td>
+          </tr>
+          <tr>
+            <td><strong>HPP belum teralokasi</strong></td>
+            <td class="num"><span class="tag tag-warning">${fmtRp(c.currentUnallocated)}</span></td>
+            <td class="num"><span class="tag tag-success">${fmtRp(c.proposedUnallocated)}</span></td>
+            <td class="num">${fmtRp(c.proposedUnallocated - c.currentUnallocated)}</td>
+            <td>Rp</td>
+            <td>Target usulan Rp0</td>
+          </tr>
+          <tr>
+            <td><strong>Persentase teralokasi</strong></td>
+            <td class="num">${fmtPct(c.currentPctAllocated)}</td>
+            <td class="num">${fmtPct(c.proposedPctAllocated)}</td>
+            <td class="num">${fmtPct(c.proposedPctAllocated - c.currentPctAllocated)}</td>
+            <td>%</td>
+            <td>Target usulan 100%</td>
+          </tr>
+        </tbody>
+      `;
+    }
+
+    function renderSoCompare(c) {
+      let body = '';
+      c.currentRows.forEach((cr, i) => {
+        const pr = c.proposedRows[i];
+        const diff = pr.hpp - cr.hpp;
+        body += `
+          <tr>
+            <td><strong>${cr.so}</strong></td>
+            <td class="num">${fmtRp(cr.nilai)}</td>
+            <td class="num">${fmtRp(cr.hpp)}</td>
+            <td class="num">${fmtRp(pr.hpp)}</td>
+            <td class="num">${fmtRp(diff)}</td>
+            <td class="num">${fmtNum(pr.fixedKm)} KM</td>
+          </tr>
+        `;
+      });
+      body += `
+        <tr class="total-row">
+          <td>TOTAL</td>
+          <td class="num">${fmtRp(c.totalNilai)}</td>
+          <td class="num">${fmtRp(c.currentAllocated)}</td>
+          <td class="num">${fmtRp(c.proposedAllocated)}</td>
+          <td class="num">${fmtRp(c.proposedAllocated - c.currentAllocated)}</td>
+          <td class="num">${fmtNum(c.totalFixedKm)} KM</td>
+        </tr>
+      `;
+      document.getElementById('so-compare-table').innerHTML = `
+        <thead>
+          <tr>
+            <th>SO</th>
+            <th class="num">Nilai Barang</th>
+            <th class="num">HPP Saat Ini</th>
+            <th class="num">HPP Usulan</th>
+            <th class="num">Selisih</th>
+            <th class="num">Fixed KM PP</th>
+          </tr>
+        </thead>
+        <tbody>${body}</tbody>
+      `;
+    }
+
+    function renderInputs(c) {
+      const paramDefs = [
+        ['konsumsiBbm', 'Konsumsi BBM', 'KM/liter'],
+        ['biayaDriver', 'Biaya driver', 'Rp/jam'],
+        ['depresiasi', 'Depresiasi kendaraan', 'Rp/hari'],
+        ['hargaBbm', 'Harga BBM', 'Rp/liter'],
+        ['odometerAwal', 'Odometer awal', 'KM'],
+        ['jamKerja', 'Jam kerja driver', 'jam'],
+        ['hariTrip', 'Jumlah hari trip', 'hari'],
+        ['jarakPulang', 'Jarak pulang ke gudang', 'KM'],
+        ['tol', 'Tol', 'Rp'],
+        ['parkir', 'Parkir', 'Rp'],
+        ['biayaLain', 'Biaya lainnya', 'Rp'],
+        ['bobotJarak', 'Bobot jarak (0.2 = 20%)', 'rasio'],
+        ['bobotNilai', 'Bobot nilai barang (0.8 = 80%)', 'rasio']
+      ];
+
+      document.getElementById('param-table').innerHTML = `
+        <thead><tr><th>Parameter</th><th class="num">Nilai</th><th>Satuan</th></tr></thead>
+        <tbody>
+          ${paramDefs.map(([key, label, unit]) => `
+            <tr>
+              <td>${label}</td>
+              <td class="num" style="width:140px;">
+                <input type="number" step="any" value="${state.params[key]}"
+                  onchange="state.params['${key}'] = parseFloat(this.value) || 0; renderAll();" />
+              </td>
+              <td>${unit}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+
+      document.getElementById('dest-table').innerHTML = `
+        <thead>
+          <tr>
+            <th>SO</th>
+            <th class="num">Odometer Tiba</th>
+            <th class="num">Jarak 1 Arah</th>
+            <th class="num">Segmen Aktual</th>
+            <th class="num">Fixed KM PP</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${c.currentRows.map((r, idx) => `
+            <tr>
+              <td><strong>${r.so}</strong></td>
+              <td class="num" style="width:110px;">
+                <input type="number" value="${r.odometer}"
+                  onchange="state.destinations[${idx}].odometer = parseFloat(this.value) || 0; renderAll();" />
+              </td>
+              <td class="num" style="width:110px;">
+                <input type="number" value="${r.jarak1Arah}"
+                  onchange="state.destinations[${idx}].jarak1Arah = parseFloat(this.value) || 0; renderAll();" />
+              </td>
+              <td class="num">${fmtNum(r.segmen)} KM</td>
+              <td class="num">${fmtNum(r.fixedKm)} KM</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+
+      document.getElementById('items-table').innerHTML = `
+        <thead>
+          <tr>
+            <th style="width:110px;">SO</th>
+            <th>Kode/Nama Barang</th>
+            <th class="num" style="width:150px;">Harga (Rp)</th>
+            <th class="num" style="width:90px;">Qty</th>
+            <th class="num">Subtotal</th>
+            <th style="width:50px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${state.items.map((it, idx) => `
+            <tr>
+              <td>
+                <select onchange="state.items[${idx}].so = this.value; renderAll();">
+                  ${state.destinations.map(d => `<option value="${d.so}" ${it.so === d.so ? 'selected' : ''}>${d.so}</option>`).join('')}
+                </select>
+              </td>
+              <td>
+                <input type="text" value="${it.name}"
+                  onchange="state.items[${idx}].name = this.value;" />
+              </td>
+              <td class="num">
+                <input type="number" value="${it.price}"
+                  onchange="state.items[${idx}].price = parseFloat(this.value) || 0; renderAll();" />
+              </td>
+              <td class="num">
+                <input type="number" value="${it.qty}"
+                  onchange="state.items[${idx}].qty = parseFloat(this.value) || 0; renderAll();" />
+              </td>
+              <td class="num">${fmtRp((it.price || 0) * (it.qty || 0))}</td>
+              <td>
+                <button class="btn btn-danger-ghost" onclick="state.items.splice(${idx}, 1); renderAll();" title="Hapus">✕</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+    }
+
+    function addItemRow() {
+      state.items.push({ so: 'SO-1', name: 'Barang Baru', price: 100000, qty: 1 });
+      renderAll();
+    }
+
+    function renderDetailTables(c) {
+      const costHtml = `
+        <thead><tr><th>Komponen</th><th class="num">Nilai</th><th>Formula / Sumber</th></tr></thead>
+        <tbody>
+          <tr><td>KM Odometer Awal</td><td class="num">${fmtNum(c.p.odometerAwal)} KM</td><td>Input</td></tr>
+          <tr><td>KM Odometer SO Terakhir</td><td class="num">${fmtNum(c.lastOdo)} KM</td><td>Odometer terakhir</td></tr>
+          <tr><td>Jarak pulang ke gudang</td><td class="num">${fmtNum(c.p.jarakPulang)} KM</td><td>Input</td></tr>
+          <tr><td><strong>Total KM aktual</strong></td><td class="num"><strong>${fmtNum(c.totalKmAktual)} KM</strong></td><td>(KM akhir - KM awal) + pulang</td></tr>
+          <tr><td>Biaya BBM</td><td class="num">${fmtRp(c.biayaBbm)}</td><td>Total KM / konsumsi × harga BBM</td></tr>
+          <tr><td>Tol</td><td class="num">${fmtRp(c.p.tol)}</td><td>Input</td></tr>
+          <tr><td>Parkir</td><td class="num">${fmtRp(c.p.parkir)}</td><td>Input</td></tr>
+          <tr><td>Biaya lainnya</td><td class="num">${fmtRp(c.p.biayaLain)}</td><td>Input</td></tr>
+          <tr><td>Depresiasi</td><td class="num">${fmtRp(c.biayaDepresiasi)}</td><td>Depresiasi × jumlah hari</td></tr>
+          <tr><td>Biaya driver</td><td class="num">${fmtRp(c.biayaDriver)}</td><td>Tarif/jam × jam kerja</td></tr>
+          <tr class="total-row"><td>TOTAL HPP RITASE</td><td class="num">${fmtRp(c.totalHpp)}</td><td>Total seluruh biaya</td></tr>
+        </tbody>
+      `;
+      document.getElementById('current-cost-table').innerHTML = costHtml;
+      document.getElementById('proposed-cost-table').innerHTML = costHtml;
+
+      const buildAllocHtml = (rows, allocated, unallocated, pctAllocated, kmKey) => `
+        <thead>
+          <tr>
+            <th>SO</th>
+            <th class="num">Nilai Barang</th>
+            <th class="num">KM Dasar</th>
+            <th class="num">% Jarak</th>
+            <th class="num">% Nilai</th>
+            <th class="num">Bobot</th>
+            <th class="num">Alokasi HPP</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td><strong>${r.so}</strong></td>
+              <td class="num">${fmtRp(r.nilai)}</td>
+              <td class="num">${fmtNum(r[kmKey])} KM</td>
+              <td class="num">${fmtPct(r.pctJarak)}</td>
+              <td class="num">${fmtPct(r.pctNilai)}</td>
+              <td class="num">${fmtPct(r.bobot)}</td>
+              <td class="num"><strong>${fmtRp(r.hpp)}</strong></td>
+            </tr>
+          `).join('')}
+          <tr class="total-row">
+            <td>TOTAL</td>
+            <td class="num">${fmtRp(c.totalNilai)}</td>
+            <td class="num">${fmtNum(rows.reduce((a, r) => a + r[kmKey], 0))} KM</td>
+            <td class="num">${fmtPct(rows.reduce((a, r) => a + r.pctJarak, 0))}</td>
+            <td class="num">${fmtPct(rows.reduce((a, r) => a + r.pctNilai, 0))}</td>
+            <td class="num">${fmtPct(pctAllocated)}</td>
+            <td class="num">${fmtRp(allocated)}</td>
+          </tr>
+          <tr>
+            <td colspan="6" class="num"><strong>HPP Belum Teralokasi</strong></td>
+            <td class="num"><strong>${fmtRp(unallocated)}</strong></td>
+          </tr>
+        </tbody>
+      `;
+
+      document.getElementById('current-alloc-table').innerHTML = buildAllocHtml(
+        c.currentRows, c.currentAllocated, c.currentUnallocated, c.currentPctAllocated, 'segmen'
+      );
+      document.getElementById('proposed-alloc-table').innerHTML = buildAllocHtml(
+        c.proposedRows, c.proposedAllocated, c.proposedUnallocated, c.proposedPctAllocated, 'fixedKm'
+      );
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
