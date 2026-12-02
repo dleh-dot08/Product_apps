@@ -35,13 +35,17 @@
         $tasks = collect()
             ->merge($selectedShift->deliveryAssignments)
             ->merge($selectedShift->pickupTasks)
-            ->sortBy(fn($t) => ($t->completed_odometer ?? 0) > 0 ? $t->completed_odometer : PHP_INT_MAX)
+            ->sortBy(function ($t) {
+                $dt = $t->started_at ?? $t->completed_at ?? $t->assigned_at ?? $t->created_at;
+                return $dt ? $dt->timestamp : PHP_INT_MAX;
+            })
             ->values();
 
         $totalStops = $tasks->count();
         $actualSpan = max(0, $endOdo - $startOdo);
         $stepKm = $totalStops > 0 && $actualSpan > 0 ? round($actualSpan / $totalStops, 1) : 25;
         $runningOdo = $startOdo;
+        $prevValidOdo = $startOdo;
 
         $idxCounter = 1;
         foreach ($tasks as $task) {
@@ -49,19 +53,28 @@
             $completedOdo = (float) ($task->completed_odometer ?? 0);
             if ($completedOdo > 0) {
                 $runningOdo = $completedOdo;
+                $segFromCheckpoint = max(0, $completedOdo - $prevValidOdo);
+                if ($completedOdo >= $prevValidOdo) {
+                    $prevValidOdo = $completedOdo;
+                }
                 $lastCompletedOdo = max($lastCompletedOdo, $completedOdo);
             } else {
                 $runningOdo += $stepKm;
+                $segFromCheckpoint = $stepKm;
             }
 
             if ($isDelivery) {
                 $so = $task->salesOrder;
                 if (!$so) continue;
                 $soCode = $so->so_number ?? ('SO-' . $idxCounter);
+                $dist1Arah = (float) ($so->distance_km ?? 0);
+                if ($dist1Arah <= 0) {
+                    $dist1Arah = round($segFromCheckpoint, 1);
+                }
                 $destList[] = [
                     'so' => $soCode,
                     'odometer' => round($runningOdo, 1),
-                    'jarak1Arah' => (float) ($so->distance_km ?? 25),
+                    'jarak1Arah' => $dist1Arah,
                     'ket' => ($so->customer_name ?? 'Tujuan ' . $idxCounter) . ' (Delivery)',
                 ];
 
@@ -95,7 +108,7 @@
                 $destList[] = [
                     'so' => $ptCode,
                     'odometer' => round($runningOdo, 1),
-                    'jarak1Arah' => 25,
+                    'jarak1Arah' => round($segFromCheckpoint, 1),
                     'ket' => ($task->pickup_name ?? $task->destination_name ?? 'Tujuan ' . $idxCounter) . ' (Pickup)',
                 ];
 
@@ -405,7 +418,10 @@
 
     let state = JSON.parse(JSON.stringify(DB_INIT));
 
-    const fmtRp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    const fmtRp = (n) => {
+        const rounded = Math.round(n) || 0;
+        return 'Rp ' + (rounded === 0 ? 0 : rounded).toLocaleString('id-ID');
+    };
     const fmtNum = (n, d = 0) => Number(n).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
     const fmtPct = (n) => (n * 100).toFixed(2) + '%';
 
@@ -486,8 +502,9 @@
 
         let prevOdo = p.odometerAwal;
         const rows = state.destinations.map(d => {
-            const segmen = Math.max(0, d.odometer - prevOdo);
-            prevOdo = d.odometer;
+            const odo = Number(d.odometer) || 0;
+            const segmen = Math.max(0, odo - prevOdo);
+            prevOdo = Math.max(prevOdo, odo);
             const fixedKm = (Number(d.jarak1Arah) || 0) * 2;
             const nilai = nilaiMap[d.so] || 0;
             return { ...d, segmen, fixedKm, nilai };
