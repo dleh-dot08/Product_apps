@@ -405,7 +405,10 @@
 
     let state = JSON.parse(JSON.stringify(DB_INIT));
 
-    const fmtRp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    const fmtRp = (n) => {
+        const rounded = Math.round(n) || 0;
+        return 'Rp ' + (rounded === 0 ? 0 : rounded).toLocaleString('id-ID');
+    };
     const fmtNum = (n, d = 0) => Number(n).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
     const fmtPct = (n) => (n * 100).toFixed(2) + '%';
 
@@ -486,8 +489,9 @@
 
         let prevOdo = p.odometerAwal;
         const rows = state.destinations.map(d => {
-            const segmen = Math.max(0, d.odometer - prevOdo);
-            prevOdo = d.odometer;
+            const odo = Number(d.odometer) || 0;
+            const segmen = Math.max(0, odo - prevOdo);
+            prevOdo = Math.max(prevOdo, odo);
             const fixedKm = (Number(d.jarak1Arah) || 0) * 2;
             const nilai = nilaiMap[d.so] || 0;
             return { ...d, segmen, fixedKm, nilai };
