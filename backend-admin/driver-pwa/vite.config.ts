@@ -10,10 +10,10 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'AQPA Driver App',
-        short_name: 'AQPA Driver',
+        name: 'Driver Apps',
+        short_name: 'Driver Apps',
         description: 'Aplikasi Driver & Kurir Pengiriman AQPA',
         theme_color: '#0284c7',
         background_color: '#ffffff',
