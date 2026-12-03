@@ -728,7 +728,7 @@ class LogisticsReportService
                     if (!$cust) $cust = '-';
 
                     // Prorata biaya shift per task berdasarkan HPP Prorata (sama dengan Tab 1 & HPP Ritase)
-                    $allocations = collect($hppCalc['allocations'] ?? []);
+                    $allocations = collect($calc['allocations'] ?? []);
                     $prorataCost = null;
                     if ($allocations->isNotEmpty() && $ref !== '-') {
                         $matchedKey = $allocations->search(function ($alloc) use ($ref) {
@@ -738,7 +738,7 @@ class LogisticsReportService
                             $prorataCost = (float) ($allocations[$matchedKey]['hpp_per_baris'] ?? 0);
                             // Remove matched allocation so duplicate ref_no in same shift gets its own row's hpp_per_baris
                             $allocations->forget($matchedKey);
-                            $hppCalc['allocations'] = $allocations->all();
+                            $calc['allocations'] = $allocations->all();
                         }
                     }
 
@@ -796,6 +796,9 @@ class LogisticsReportService
                         'do_easy' => $task->do_easy ?? '-',
                         'item_value' => $taskValue,
                         'vehicle' => $shift->vehicle ? $shift->vehicle->plate_number : '-',
+                        'start_odometer' => $shift->start_odometer,
+                        'end_odometer' => $shift->end_odometer,
+                        'odometer_diff' => $distance,
                         'driver' => $shift->driver ? $shift->driver->name : '-',
                         'task_type' => $isDelivery ? 'PO COSTUMER' : ($task->transaction_source === 'purchase' ? 'PO VENDOR' : 'PICKUP'),
                         'distance' => round($distance * $ratio, 1),
