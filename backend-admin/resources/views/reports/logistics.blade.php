@@ -621,7 +621,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="11" class="text-center py-5 text-muted">
+                                    <td colspan="12" class="text-center py-5 text-muted">
                                         <i class="fa-regular fa-folder-open fs-2 mb-2 d-block"></i>
                                         Tidak ada data transaksi logistik dalam periode ini.
                                     </td>
@@ -744,7 +744,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="11" class="text-center py-5 text-muted">
+                                    <td colspan="12" class="text-center py-5 text-muted">
                                         <i class="fa-solid fa-truck fs-2 mb-2 d-block"></i>
                                         Tidak ada data pengiriman ekspedisi dalam periode ini.
                                     </td>
@@ -832,6 +832,7 @@
                                 <th>No DO Easy</th>
                                 <th>Driver</th>
                                 <th>Mobil</th>
+                                <th class="text-end">Jarak (Odo)</th>
                                 <th class="text-center">Tanggal Tugas / Kirim</th>
                                 <th class="text-end">Total Harga Barang Sesuai SO/PO</th>
                                 <th class="text-end">Biaya Kirim</th>
@@ -854,6 +855,14 @@
                                             <span class="text-muted small">-</span>
                                         @endif
                                     </td>
+                                    <td class="text-end font-monospace small">
+                                        @if(($row['start_odometer'] ?? null) !== null && ($row['end_odometer'] ?? null) !== null)
+                                            <span class="fw-semibold text-dark">{{ number_format($row['odometer_diff'], 0, ',', '.') }} km</span>
+                                            <div class="text-muted" style="font-size: 0.68rem;">{{ number_format($row['end_odometer'], 0, ',', '.') }} - {{ number_format($row['start_odometer'], 0, ',', '.') }}</div>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
                                     <td class="text-center">{{ !empty($row['date']) && $row['date'] !== '-' ? date('d/m/Y', strtotime($row['date'])) : '-' }}</td>
                                     <td class="text-end font-monospace">Rp {{ number_format($row['item_value'], 0, ',', '.') }}</td>
                                     <td class="text-end font-monospace fw-bold text-dark">Rp {{ number_format($row['total_cost'], 0, ',', '.') }}</td>
@@ -872,7 +881,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="11" class="text-center py-5 text-muted">
+                                    <td colspan="12" class="text-center py-5 text-muted">
                                         <i class="fa-solid fa-car-side fs-2 mb-2 d-block"></i>
                                         Tidak ada data pengiriman armada internal dalam periode ini.
                                     </td>
