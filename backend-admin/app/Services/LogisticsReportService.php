@@ -732,7 +732,8 @@ class LogisticsReportService
                     $prorataCost = null;
                     if ($allocations->isNotEmpty() && $ref !== '-') {
                         $matchedKey = $allocations->search(function ($alloc) use ($ref) {
-                            return strtoupper(trim($alloc['ref_no'] ?? '')) === strtoupper(trim($ref));
+                            $allocRef = $alloc['reference_number'] ?? $alloc['ref_no'] ?? '';
+                            return strtoupper(trim($allocRef)) === strtoupper(trim($ref));
                         });
                         if ($matchedKey !== false) {
                             $prorataCost = (float) ($allocations[$matchedKey]['hpp_per_baris'] ?? 0);
