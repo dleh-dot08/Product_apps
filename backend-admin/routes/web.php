@@ -55,6 +55,7 @@ Route::middleware('auth')->group(function () {
     // PURCHASE ORDER
     // -------------------------
     Route::get('/purchase-orders', [\App\Http\Controllers\PurchaseOrderController::class,'index'])->name('purchase-orders.index')->middleware('permission:View Data PO');
+    Route::get('/vehicle-services', [\App\Http\Controllers\VehicleServiceController::class, 'index'])->name('vehicle-services.index');
     Route::get('/api/integration/search-po', [\App\Http\Controllers\PurchaseOrderController::class,'search'])->name('api.integration.search_po');
     Route::get('/api/integration/detail-po/{noPo}', [\App\Http\Controllers\PurchaseOrderController::class,'detail'])->where('noPo', '.*')->name('api.integration.detail_po');
     // Route Daftar Tugas

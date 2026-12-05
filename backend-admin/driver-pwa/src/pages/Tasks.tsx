@@ -54,6 +54,11 @@ export const TasksPage: React.FC = () => {
   const [view,setView] = useState<'compact'|'card'>(()=>{try{return localStorage.getItem('aqpa_trip_view')==='card'?'card':'compact';}catch{return 'compact';}});
   useEffect(()=>{try{localStorage.setItem('aqpa_trip_view',view);}catch{}},[view]);
   useEffect(() => { try { localStorage.setItem(THEME_KEY,theme); } catch {} },[theme]);
+  useEffect(() => {
+    const onUpdated = () => setReload(r => r + 1);
+    window.addEventListener('driver-tasks-updated', onUpdated);
+    return () => window.removeEventListener('driver-tasks-updated', onUpdated);
+  }, []);
   const filtered = Boolean(search.trim() || status !== 'all' || filterType !== 'all');
   useEffect(() => {
     let ignore = false;

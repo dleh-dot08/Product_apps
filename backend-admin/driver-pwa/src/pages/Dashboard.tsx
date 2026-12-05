@@ -134,6 +134,11 @@ export const DashboardPage: React.FC = () => {
   }, [period]);
 
   useEffect(() => { requestScreenWakeLock(); fetchDashboard(); }, [fetchDashboard]);
+  useEffect(() => {
+    const onTasksUpdated = () => { fetchDashboard(); };
+    window.addEventListener('driver-tasks-updated', onTasksUpdated);
+    return () => window.removeEventListener('driver-tasks-updated', onTasksUpdated);
+  }, [fetchDashboard]);
 
   const handleLogout = () => {
     if (window.confirm('Apakah Anda yakin ingin keluar?')) {

@@ -1128,8 +1128,10 @@ class PickupTaskController extends Controller
 
         $assigned = $assignedPickups->concat($assignedDeliveries)->values();
 
-        // Tasks unassigned (available to add)
-        $unassignedPickups = PickupTask::with('assignedBy')->where(function($q) {
+        // Tasks unassigned (available to add) - exclude tasks already in this manifest
+        $unassignedPickups = PickupTask::with('assignedBy')
+            ->whereNotIn('id', $assignedPickups->pluck('id'))
+            ->where(function($q) {
                 $q->whereNull('manifest_id')
                   ->orWhere('status', 'pending')
                   ->orWhere(function($subQ) {
@@ -1147,6 +1149,7 @@ class PickupTaskController extends Controller
             });
 
         $unassignedDeliveries = DeliveryAssignment::with(['salesOrder', 'assignedBy', 'assigner'])
+            ->whereNotIn('id', $assignedDeliveries->pluck('id'))
             ->where(function($q) {
                 $q->whereNull('manifest_id')
                   ->orWhere('status', 'pending')

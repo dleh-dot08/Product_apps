@@ -360,8 +360,8 @@
                 <div class="aqpa-group-title">DATA &amp; FINANCE</div>
                 <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
                     @if(auth()->user()->hasPermission('View Data SO') || auth()->user()->hasPermission('View Data PO'))
-                    <li class="nav-item {{ (request()->routeIs('sales-orders.*') || request()->routeIs('purchase-orders.*')) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ (request()->routeIs('sales-orders.*') || request()->routeIs('purchase-orders.*')) ? 'active' : '' }}">
+                    <li class="nav-item {{ (request()->routeIs('sales-orders.*') || request()->routeIs('purchase-orders.*') || request()->routeIs('vehicle-services.*')) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ (request()->routeIs('sales-orders.*') || request()->routeIs('purchase-orders.*') || request()->routeIs('vehicle-services.*')) ? 'active' : '' }}">
                             <i class="nav-icon fa-solid fa-database"></i>
                             <p class="mb-0 w-100 d-flex justify-content-between align-items-center">
                                 Data Akurasi
@@ -385,6 +385,12 @@
                                 </a>
                             </li>
                             @endif
+                            <li class="nav-item">
+                                <a href="{{ route('vehicle-services.index') }}" class="nav-link {{ request()->routeIs('vehicle-services.*') ? 'active' : '' }}">
+                                    <i class="nav-icon fa-solid fa-wrench"></i>
+                                    <p class="mb-0">Service Mobil</p>
+                                </a>
+                            </li>
                         </ul>
                     </li>
                     @endif

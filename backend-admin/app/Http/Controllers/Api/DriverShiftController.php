@@ -248,64 +248,29 @@ class DriverShiftController extends Controller
     public function recentShifts(Request $request)
     {
         $user = $request->user();
-        
-        $dates = collect();
-        for ($i = 0; $i <= 3; $i++) {
-            $dates->push(now()->subDays($i)->format('Y-m-d'));
-        }
 
-        $results = collect();
+        $shifts = Shift::with(['vehicle:id,plate_number,name', 'pickupTasks', 'deliveryAssignments.salesOrder'])
+            ->where('driver_id', $user->id)
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get();
 
-        foreach ($dates as $date) {
-            $shifts = Shift::with(['vehicle:id,plate_number,name', 'pickupTasks', 'deliveryAssignments'])
-                ->where('driver_id', $user->id)
-                ->where('work_date', $date)
-                ->orderBy('created_at', 'asc')
-                ->get();
-
-            // Check Manifests
-            $dailyManifests = \Illuminate\Support\Facades\DB::table('task_manifests')
-                ->where(function($q) use ($user) {
-                    $q->where('driver_id', $user->id)
-                      ->orWhere('co_driver_id', $user->id);
-                })
-                ->whereDate('dispatch_date', $date)
-                ->select('id', 'manifest_number')
-                ->get();
-
-            if ($shifts->isEmpty()) {
-                if ($dailyManifests->isNotEmpty()) {
-                    $manifestText = $dailyManifests->pluck('manifest_number')->unique()->implode(', ');
-                    $results->push([
-                        'id' => 'date:'.$date,
-                        'work_date' => $date,
-                        'status' => 'completed',
-                        'check_in_at' => null,
-                        'check_out_at' => null,
-                        'vehicle_plate_number' => null,
-                        'vehicle_name' => null,
-                        'manifests' => empty($manifestText) ? "Tidak ada Delivery Order" : $manifestText,
-                        'manifest_list' => $dailyManifests->toArray(),
-                    ]);
-                }
-            } else {
-                foreach ($shifts as $shift) {
-                    $manifestText = $dailyManifests->pluck('manifest_number')->unique()->implode(', ');
-                    
-                    $results->push([
-                        'id' => $shift->id,
-                        'work_date' => $date,
-                        'status' => $shift->check_out_at ? 'completed' : 'active',
-                        'check_in_at' => $shift->check_in_at,
-                        'check_out_at' => $shift->check_out_at,
-                        'vehicle_plate_number' => $shift->vehicle->plate_number ?? null,
-                        'vehicle_name' => $shift->vehicle->name ?? null,
-                        'manifests' => empty($manifestText) ? "Tidak ada Delivery Order" : $manifestText,
-                        'manifest_list' => $dailyManifests->toArray(),
-                    ]);
-                }
-            }
-        }
+        $results = $shifts->map(function ($shift) {
+            $date = $shift->work_date ?: ($shift->check_in_at ? \Carbon\Carbon::parse($shift->check_in_at)->format('Y-m-d') : now()->format('Y-m-d'));
+            $tasks = $shift->pickupTasks->concat($shift->deliveryAssignments)->values();
+            return [
+                'id' => $shift->id,
+                'work_date' => $date,
+                'status' => $shift->check_out_at ? 'completed' : 'active',
+                'check_in_at' => $shift->check_in_at,
+                'check_out_at' => $shift->check_out_at,
+                'start_odometer' => $shift->start_odometer,
+                'end_odometer' => $shift->end_odometer,
+                'vehicle_plate_number' => $shift->vehicle->plate_number ?? null,
+                'vehicle_name' => $shift->vehicle->name ?? null,
+                'tasks' => $tasks,
+            ];
+        });
 
         return response()->json([
             'status' => 'success',

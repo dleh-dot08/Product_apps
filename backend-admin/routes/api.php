@@ -218,7 +218,7 @@ Route::middleware('api.router.key')->group(function () {
             'store'
         ]);
 
-        Route::patch('/pickup/{id}/status', [
+        Route::match(['post', 'patch'], '/pickup/{id}/status', [
             PickupTaskController::class,
             'updateStatus'
         ]);

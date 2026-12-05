@@ -532,7 +532,7 @@
 
                             <div class="col-lg-6">
                                 <label class="block-label">
-                                    <span id="referenceSearchLabel">Nomor PO</span>
+                                    <span id="referenceSearchLabel">Nomor Referensi (SO / PO)</span>
                                     <i class="fa-regular fa-circle-question text-muted"></i>
                                 </label>
 
@@ -545,7 +545,7 @@
                                             type="text"
                                             id="referenceSearchInput"
                                             class="form-control"
-                                            placeholder="Cari nomor PO..."
+                                            placeholder="Cari nomor SO atau PO..."
                                         >
                                     </div>
 
@@ -555,7 +555,7 @@
                                 </div>
 
                                 <div class="helper-text" id="referenceSearchHelper">
-                                    Otomatis berubah ke Nomor SO saat memilih Delivery.
+                                    Masukkan nomor SO atau PO untuk tarik data otomatis.
                                 </div>
                             </div>
                             <div class="col-lg-6">
@@ -652,6 +652,7 @@
                                                 name="destination_name"
                                                 class="form-control pickup-required"
                                                 placeholder="Masukkan nama tempat tujuan..."
+                                                value="PT AQPA INDONESIA"
                                             >
                                         </div>
 
@@ -683,7 +684,7 @@
                                                 name="pickup_destination"
                                                 class="form-control pickup-required"
                                                 placeholder="Masukkan alamat lengkap tujuan..."
-                                            ></textarea>
+                                            >BKKBN, Jl. Raya Kedaung No.20, RT.001/RW.04, Cimuning, Kec. Mustika Jaya, Kota Bks, Jawa Barat 17155</textarea>
                                         </div>
                                     </div>
                                 </section>
@@ -711,6 +712,7 @@
                                                 name="delivery_pickup_name"
                                                 class="form-control delivery-required"
                                                 placeholder="Gudang Utama / Cabang..."
+                                                value="PT AQPA INDONESIA"
                                             >
                                         </div>
 
@@ -742,7 +744,7 @@
                                                 name="delivery_pickup_location"
                                                 class="form-control delivery-required"
                                                 placeholder="Alamat lengkap asal barang..."
-                                            ></textarea>
+                                            >BKKBN, Jl. Raya Kedaung No.20, RT.001/RW.04, Cimuning, Kec. Mustika Jaya, Kota Bks, Jawa Barat 17155</textarea>
                                         </div>
                                     </div>
                                 </section>
@@ -1009,15 +1011,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function updateReferenceUI(type) {
-        if (type === 'pickup') {
-            referenceLabel.textContent = 'Nomor PO';
-            referenceInput.placeholder = 'Cari nomor PO...';
-            referenceHelper.textContent = 'Otomatis berubah ke Nomor SO saat memilih Delivery.';
-        } else {
-            referenceLabel.textContent = 'Nomor SO';
-            referenceInput.placeholder = 'Cari nomor SO...';
-            referenceHelper.textContent = 'Otomatis berubah ke Nomor PO saat memilih Pickup.';
-        }
+        referenceLabel.textContent = 'Nomor Referensi (SO / PO)';
+        referenceInput.placeholder = 'Cari nomor SO atau PO...';
+        referenceHelper.textContent = 'Masukkan nomor SO atau PO untuk tarik data otomatis.';
         syncReferenceValue();
     }
 
@@ -1067,14 +1063,22 @@ document.addEventListener('DOMContentLoaded', function () {
         const taskType = getCurrentTaskType();
         const isDelivery = taskType === 'delivery';
 
-        // Gunakan API Proxy lokal (detail-so / detail-po) 
-        // Menggunakan path absolute agar browser otomatis memakai HTTPS
+        // Gunakan API Proxy lokal (detail-so / detail-po)
+        // Mendukung pencarian SO maupun PO untuk kedua tipe tugas (Pickup & Delivery)
         const baseUrl = "/api/integration";
-        let apiUrl;
         const upperRef = refNumber.toUpperCase();
-        apiUrl = isDelivery 
-            ? `${baseUrl}/detail-so/${encodeURIComponent(upperRef)}`
-            : `${baseUrl}/detail-po/${encodeURIComponent(upperRef)}`;
+        const encodedRef = encodeURIComponent(upperRef);
+        const soUrl = `${baseUrl}/detail-so/${encodedRef}`;
+        const poUrl = `${baseUrl}/detail-po/${encodedRef}`;
+
+        let endpoints;
+        if (upperRef.startsWith('PO')) {
+            endpoints = [poUrl, soUrl];
+        } else if (upperRef.startsWith('SO')) {
+            endpoints = [soUrl, poUrl];
+        } else {
+            endpoints = isDelivery ? [soUrl, poUrl] : [poUrl, soUrl];
+        }
 
         syncReferenceValue();
 
@@ -1084,17 +1088,30 @@ document.addEventListener('DOMContentLoaded', function () {
         this.disabled = true;
 
         try {
-            const response = await fetch(apiUrl, {
-                headers: {
-                    'Accept': 'application/json'
+            let response = null;
+            let lastError = null;
+
+            for (const apiUrl of endpoints) {
+                const res = await fetch(apiUrl, {
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                if (res.ok) {
+                    response = res;
+                    break;
                 }
-            });
-            if (!response.ok) {
-                const errBody = await response.json().catch(() => ({}));
+                const errBody = await res.json().catch(() => ({}));
                 const errMsg = errBody.error || 'Data tidak ditemukan';
-                const err = new Error(errMsg);
-                err.status = response.status;
-                throw err;
+                lastError = new Error(errMsg);
+                lastError.status = res.status;
+                if (res.status >= 500) {
+                    throw lastError;
+                }
+            }
+
+            if (!response) {
+                throw lastError || new Error('Data tidak ditemukan');
             }
             const resData = await response.json();
             
