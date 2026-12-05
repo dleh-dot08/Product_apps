@@ -8,6 +8,13 @@ COPY resources ./resources
 COPY vite.config.js postcss.config.js tailwind.config.js ./
 RUN pnpm run build
 
+FROM node:22-alpine AS driver_pwa_assets
+WORKDIR /app
+COPY driver-pwa/package.json driver-pwa/package-lock.json ./
+RUN npm ci
+COPY driver-pwa ./
+RUN npm run build
+
 FROM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
@@ -40,6 +47,7 @@ RUN apt-get update \
 WORKDIR /var/www/html
 COPY --from=vendor /app ./
 COPY --from=assets /app/public/build ./public/build
+COPY --from=driver_pwa_assets /app/dist ./public/driver-pwa
 
 RUN php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache
