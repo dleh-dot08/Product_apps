@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Filter, X, Truck, ArrowRight, Loader2, AlertCircle, Package, ClipboardList, Sun, Moon, FileText, RefreshCw, MapPin, List, LayoutGrid, Calendar } from 'lucide-react';
 import api from '../services/api';
 import { BottomNav } from '../components/BottomNav';
+import { TopBar } from '../components/TopBar';
 import './DriverTasks.css';
 
 interface DriverTask {
@@ -101,10 +102,7 @@ export const TasksPage: React.FC = () => {
   const taskDate=(task:DriverTask)=>{const raw=task.dispatch_date||task.pickup_date||task.assigned_at;if(!raw)return '—';const d=new Date(raw);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'});};
   const reset = () => {setSearch('');setStatus('all');setFilterType('all');};
   return <div className="aqt aqt-list-page" data-aqt-theme={theme}>
-    <header className="aqt-header"><div className="aqt-header-inner">
-      <button type="button" className="aqt-brand" onClick={()=>navigate('/tasks')} aria-label="AQPA daftar tugas"><strong>AQPA<i/></strong><small>MOBILITY SYSTEM</small></button>
-      <div className="aqt-header-tools"><button className="aqt-icon-button" type="button" title="Muat ulang" aria-label="Muat ulang" onClick={()=>setReload(v=>v+1)}><RefreshCw/></button><div className="aqt-theme" role="group" aria-label="Tema"><button type="button" aria-label="Light Mode" aria-pressed={theme==='light'} onClick={()=>setTheme('light')}><Sun/></button><button type="button" aria-label="Dark Mode" aria-pressed={theme==='dark'} onClick={()=>setTheme('dark')}><Moon/></button></div></div>
-    </div></header>
+    <TopBar theme={theme} setTheme={setTheme} />
     <main className="aqt-main">
       <div className="aqt-title"><div><h1>Daftar Tugas</h1><p>Kelola penugasan perjalanan Anda.</p></div><span className="aqt-title-icon"><ClipboardList/></span></div>
       <section className="aqt-cockpit" aria-label="Ringkasan tugas"><div className="aqt-cockpit-head"><span><Truck/> TRIP OVERVIEW</span><small>Data diterima</small></div><div className="aqt-overview">{counts.map(c=><div key={c.label} className={`aqt-overview-${c.tone}`}><strong>{c.value == null?'—':String(c.value).padStart(2,'0')}</strong><span>{c.label}</span></div>)}</div><div className="aqt-progress" aria-hidden="true">{summary && summary.total>0 && [{g:'assigned',v:summary.waiting},{g:'on_route',v:summary.running},{g:'delivered',v:summary.completed},{g:'pending',v:summary.pending},{g:'other',v:summary.not_delivered}].map(x=><span key={x.g} data-group={x.g} style={{flexGrow:x.v||0}}/>)}</div><div className="aqt-completion"><span>Penyelesaian penugasan</span><strong>{completion==null?'—':`${completion}%`}</strong></div></section>

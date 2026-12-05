@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Calendar, ChevronRight, ClipboardList, Clock, CloudDownload, Copy, CreditCard, Download, Eye, EyeOff, FileText, Gauge, HelpCircle, History, Loader2, Lock, LogOut, Mail, MapPin, Menu, Minus, Moon, Pencil, Phone, Plus, RotateCcw, Save, Settings, ShieldCheck, Star, Sun, Truck, Type, User, Users, X } from 'lucide-react';
 import { BottomNav } from '../components/BottomNav';
+import { TopBar } from '../components/TopBar';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import './DriverProfile.css';
 
@@ -76,12 +77,13 @@ export type ProfilePreferences = ReturnType<typeof useProfilePreferences>;
 export function ProfileShell({ title, preferences, onBack, onMenu, action, children, showBottomNav = true }: { title?: string; preferences: ProfilePreferences; onBack?: () => void; onMenu?: () => void; action?: React.ReactNode; children: React.ReactNode; showBottomNav?: boolean }) {
   const {theme, textSize, setTheme} = preferences;
   return <div className="aqp" data-aqp-theme={theme} style={{'--aqp-text-scale':textSize/100} as React.CSSProperties}>
+    {!onBack ? <TopBar theme={theme} setTheme={setTheme} /> : (
     <header className="aqp-header"><div className="aqp-header-inner">
-      {onBack && <button type="button" className="aqp-icon-button" onClick={onBack} aria-label="Kembali"><ArrowLeft/></button>}
-      {!onBack && onMenu && <button type="button" className="aqp-icon-button" onClick={onMenu} aria-label="Menu akun"><Menu/></button>}
+      <button type="button" className="aqp-icon-button" onClick={onBack} aria-label="Kembali"><ArrowLeft/></button>
       <div className="aqp-brand"><strong>{title || 'AQPA'}</strong><small>{title ? 'AQPA · MOBILITY SYSTEM' : 'MOBILITY SYSTEM'}</small></div>
       <button type="button" className="aqp-icon-button" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={theme==='dark'?'Aktifkan Light Mode':'Aktifkan Dark Mode'}>{theme==='dark'?<Moon/>:<Sun/>}</button>{action}
     </div></header>
+    )}
     <main className="aqp-main">{children}</main>
     {showBottomNav && <div className="aqp-bottom-nav"><BottomNav/></div>}
   </div>;

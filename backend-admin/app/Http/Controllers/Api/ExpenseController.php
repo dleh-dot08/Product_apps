@@ -30,6 +30,13 @@ class ExpenseController extends Controller
             return response()->json(['message' => 'Tugas tidak ditemukan'], 404);
         }
 
+        if (in_array(strtolower((string) $task->status), ['completed', 'delivered'])) {
+            $completedAt = $task->completed_at ?? $task->updated_at;
+            if ($completedAt && \Carbon\Carbon::parse($completedAt)->startOfDay()->addDays(3)->endOfDay()->isPast()) {
+                return response()->json(['message' => 'Batas pengisian biaya maksimal H+3 setelah tugas selesai'], 422);
+            }
+        }
+
         if (!$task->shift_id) {
             // Auto create shift for backward compatibility if task is already on_route or arrived
             if (in_array($task->status, ['on_route', 'arrived'])) {
@@ -184,6 +191,10 @@ class ExpenseController extends Controller
         $shift = \App\Models\Shift::find($shift_id);
         if (!$shift) {
             return response()->json(['message' => 'Shift tidak ditemukan'], 404);
+        }
+
+        if ($shift->check_out_at && \Carbon\Carbon::parse($shift->check_out_at)->startOfDay()->addDays(3)->endOfDay()->isPast()) {
+            return response()->json(['message' => 'Batas pengisian biaya maksimal H+3 setelah shift selesai'], 422);
         }
 
         $driverId = Auth::id() ?? $shift->driver_id;

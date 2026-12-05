@@ -8,6 +8,7 @@ import {
 import api from '../services/api';
 import { requestScreenWakeLock } from '../services/location';
 import { BottomNav } from '../components/BottomNav';
+import { TopBar } from '../components/TopBar';
 import { ClockInModal } from '../components/modals/ClockInModal';
 import { ClockOutModal } from '../components/modals/ClockOutModal';
 import { ExpenseModal } from '../components/modals/ExpenseModal';
@@ -184,26 +185,19 @@ export const DashboardPage: React.FC = () => {
   const actions = [
     { label: 'Mulai Tugas', desc: 'Penugasan driver', Icon: PlayCircle, tone: 'blue', action: openActiveTask },
     { label: 'Update Status', desc: 'Progres perjalanan', Icon: FileText, tone: 'teal', action: openActiveTask },
-    { label: 'Kendala', desc: 'Laporan insiden', Icon: AlertTriangle, tone: 'warning', action: () => alert('Fitur Laporkan Kendala sedang dipersiapkan.') },
+    { label: 'Kendala', desc: 'Laporan insiden', Icon: AlertTriangle, tone: 'warning', action: () => { const activeTask = todayTasks.find((t: any) => ['on_route', 'arrived', 'assigned'].includes(t.status?.toLowerCase() ?? '')); navigate(activeTask ? `/tasks/${activeTask.id}` : '/tasks'); } },
     { label: 'Biaya / BBM', desc: 'Pengeluaran', Icon: Camera, tone: 'violet', action: () => setExpenseModalVisible(true) },
   ];
 
   return (
     <div className="aqd" data-aqd-theme={theme}>
-      <header className="aqd-header">
-        <div className="aqd-header-inner">
-          <button type="button" className="aqd-icon-button" aria-label="Menu operasional" onClick={() => alert('Menu Operasional AQPA')}><Menu /></button>
-          <div className="aqd-brand"><strong>AQPA<i /></strong><span>MOBILITY SYSTEM</span></div>
-          <div className="aqd-header-actions">
-            <div className="aqd-theme-switch" role="group" aria-label="Tema dashboard">
-              <button type="button" aria-label="Light Mode" title="Light Mode" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}><Sun /></button>
-              <button type="button" aria-label="Dark Mode" title="Dark Mode" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon /></button>
-            </div>
-            <button type="button" className="aqd-icon-button" aria-label="Notifikasi" onClick={() => setNotificationModalVisible(true)}><Bell />{todayTasks.some(t => t.status === 'assigned') && <span className="aqd-notification-dot" />}</button>
-            <button type="button" className="aqd-icon-button aqd-logout" aria-label="Logout" title="Logout" onClick={handleLogout}><LogOut /></button>
-          </div>
-        </div>
-      </header>
+      <TopBar
+        theme={theme}
+        setTheme={setTheme}
+        hasUnreadNotifications={todayTasks.some(t => t.status === 'assigned')}
+        onOpenNotifications={() => setNotificationModalVisible(true)}
+        onLogout={handleLogout}
+      />
 
       <main className="aqd-main" aria-busy={loading || refreshing}>
         <div className="aqd-profile">

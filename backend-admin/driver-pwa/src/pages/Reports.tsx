@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { ArrowLeft, Bell, Calendar, ChevronLeft, ChevronRight, Clock, FileText, FolderOpen, Loader2, Moon, RefreshCw, Search, SlidersHorizontal, Sun, Truck, Wallet, X, AlertCircle } from 'lucide-react';
 import { BottomNav } from '../components/BottomNav';
+import { TopBar } from '../components/TopBar';
 import './DriverReports.css';
 
 // UI contract only: adapt the real API response in the existing report container.
@@ -225,7 +226,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({reports,totalReports,lo
     </div>;
   }
   return <div className="aqr aqr-list-page" data-aqr-theme={theme}>
-    <ReportHeader theme={theme} toggleTheme={toggleTheme} onRefresh={effectiveRefresh} onOpenNotifications={onOpenNotifications} onOpenMenu={onOpenMenu}/>
+    <TopBar theme={theme} setTheme={v => { if (v !== theme) toggleTheme(); }} onOpenNotifications={onOpenNotifications} />
     <main className="aqr-main">
       <div className="aqr-page-title"><div><h1>Laporan</h1><p>Dokumentasi dan aktivitas operasional driver.</p></div><span className="aqr-title-icon"><FileText/></span></div>
       <section className="aqr-cockpit" aria-label="Ringkasan laporan">
