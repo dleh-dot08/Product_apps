@@ -34,6 +34,7 @@ class PickupTaskController extends Controller
 
         $pickups = DB::table('pickup_tasks')
             ->whereNull('pickup_tasks.deleted_at')
+            ->where('pickup_tasks.status', '!=', 'draft')
             ->when($roleName === 'driver', function ($q) use ($user) {
                 $q->where(function ($sub) use ($user) {
                     $sub->where('pickup_tasks.driver_id', $user->id)
@@ -75,6 +76,7 @@ class PickupTaskController extends Controller
             
         $deliveries = DB::table('delivery_assignments')
             ->whereNull('delivery_assignments.deleted_at')
+            ->where('delivery_assignments.status', '!=', 'draft')
             ->when($roleName === 'driver', function ($q) use ($user) {
                 $q->where(function ($sub) use ($user) {
                     $sub->where('delivery_assignments.driver_id', $user->id)
@@ -215,8 +217,9 @@ class PickupTaskController extends Controller
             }
         }
 
-        // Paginasi: 15 item per halaman
-        $tasks = $query->orderBy('assigned_at', 'desc')->paginate(15);
+        // Paginasi: default 15 item per halaman, bisa diatur via per_page (maks 200)
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 200);
+        $tasks = $query->orderBy('assigned_at', 'desc')->paginate($perPage);
 
         return response()->json([
             'status' => 'success',
