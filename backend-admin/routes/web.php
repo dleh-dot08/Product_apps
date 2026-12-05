@@ -222,4 +222,8 @@ Route::get('/updates', [OtaUpdateController::class, 'manifest'])
 Route::get('/updates/assets', [OtaUpdateController::class, 'asset'])
     ->name('ota.asset');
 
+Route::get('/driver-pwa/{any?}', function () {
+    return response()->file(public_path('driver-pwa/index.html'));
+})->where('any', '.*');
+
 require __DIR__.'/auth.php';
