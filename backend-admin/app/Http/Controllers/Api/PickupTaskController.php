@@ -270,7 +270,7 @@ class PickupTaskController extends Controller
             ]);
         }
 
-        $delivery = \App\Models\DeliveryAssignment::with(['driver', 'coDriver', 'vehicle', 'shift.expenses', 'salesOrder.items', 'attachments.uploader'])->find($id);
+        $delivery = \App\Models\DeliveryAssignment::with(['driver', 'coDriver', 'assignedBy', 'vehicle', 'shift.expenses', 'salesOrder.items', 'attachments.uploader'])->find($id);
 
         if ($delivery) {
             $delivery->task_type = 'delivery';

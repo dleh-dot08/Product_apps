@@ -206,7 +206,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({reports,totalReports,lo
                   <div className="aqr-card-main">
                     <span className="aqr-type-icon"><Truck/></span>
                     <span className="aqr-card-ref">
-                      <strong>{t.reference_number || `TRP-${t.id}`}</strong>
+                      <strong>{t.reference_number || t.po_number || t.so_number || t.sales_order?.so_number || t.reference || t.do_number || `TRP-${String(t.id).slice(0, 8)}`}</strong>
                       <small>{t.pickup_name || 'Asal'} → {t.destination || 'Tujuan'}</small>
                       <span className="aqr-card-vehicle">Odo: {tOdoStart} → {tOdoEnd} km</span>
                     </span>
