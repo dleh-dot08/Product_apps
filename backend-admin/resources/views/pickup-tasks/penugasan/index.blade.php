@@ -232,8 +232,9 @@
                                                         @php
                                                             $refNo = $task->type === 'pickup' ? ($task->reference_number ?? 'N/A') : ($task->salesOrder->so_number ?? 'N/A');
                                                             $locName = $task->type === 'pickup' ? ($task->pickup_name ?? '-') : ($task->salesOrder->customer_name ?? '-');
-                                                            $displayStatus = $task->status;
-                                                            if (!$assignment->is_out_of_city && !in_array($task->status, ['completed', 'delivered']) && \Carbon\Carbon::parse($assignment->date)->startOfDay()->lt(\Carbon\Carbon::today())) {
+                                                            $isMovedFromThisManifest = (string) $task->manifest_id !== (string) $assignment->id;
+                                                            $displayStatus = $isMovedFromThisManifest ? 'pending' : $task->status;
+                                                            if (!$isMovedFromThisManifest && !$assignment->is_out_of_city && !in_array($task->status, ['completed', 'delivered']) && \Carbon\Carbon::parse($assignment->date)->startOfDay()->lt(\Carbon\Carbon::today())) {
                                                                 $displayStatus = 'tidak_terkirim';
                                                             }
                                                             if ($displayStatus === 'pending') {

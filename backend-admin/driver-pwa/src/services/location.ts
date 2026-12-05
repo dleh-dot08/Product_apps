@@ -44,6 +44,7 @@ export function openExternalGoogleMapsNavigation(lat: number, lng: number) {
 let wakeLock: any = null;
 
 export async function requestScreenWakeLock() {
+  if (document.visibilityState !== 'visible') return;
   try {
     if ('wakeLock' in navigator) {
       wakeLock = await (navigator as any).wakeLock.request('screen');

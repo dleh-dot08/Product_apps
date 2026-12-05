@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import api from '../services/api';
 import { ArrowLeft, Bell, Calendar, ChevronLeft, ChevronRight, Clock, FileText, FolderOpen, Loader2, Moon, RefreshCw, Search, SlidersHorizontal, Sun, Truck, Wallet, X, AlertCircle } from 'lucide-react';
 import { BottomNav } from '../components/BottomNav';
 import './DriverReports.css';
@@ -58,33 +60,185 @@ export function reportStatus(value?: string | null) {
 const PAGE_SIZE = 20;
 const EMPTY_REPORTS: readonly ReportSummary[] = [];
 export const ReportsPage: React.FC<ReportsPageProps> = ({reports,totalReports,loading=false,error,onOpenReport,onRefresh,onOpenNotifications,onOpenMenu}) => {
+  const navigate = useNavigate();
+  const [autoReports, setAutoReports] = useState<ReportSummary[] | undefined>(undefined);
+  const [autoTotal, setAutoTotal] = useState<number | undefined>(undefined);
+  const [autoLoading, setAutoLoading] = useState(false);
+  const [autoError, setAutoError] = useState<string | null>(null);
+  const [shifts, setShifts] = useState<any[]>([]);
+  const [tasksByShift, setTasksByShift] = useState<Record<string, any[]>>({});
+  const [selectedShift, setSelectedShift] = useState<any | null>(null);
+
+  const fetchAutoReports = useCallback(async () => {
+    if (reports !== undefined) return;
+    setAutoLoading(true);
+    setAutoError(null);
+    try {
+      const [shiftsRes, tasksRes] = await Promise.all([
+        api.get('/driver/recent-shifts', { params: { _t: Date.now() } }),
+        api.get('/pickup', { params: { _t: Date.now() } }),
+      ]);
+      const shiftRows = Array.isArray(shiftsRes.data?.data) ? shiftsRes.data.data : (Array.isArray(shiftsRes.data) ? shiftsRes.data : []);
+      const taskRows = Array.isArray(tasksRes.data?.data) ? tasksRes.data.data : [];
+
+      const grouped: Record<string, any[]> = {};
+      shiftRows.forEach((s: any) => {
+        if (Array.isArray(s.tasks) && s.tasks.length > 0) {
+          grouped[String(s.id)] = s.tasks;
+        }
+      });
+      taskRows.forEach((t: any) => {
+        const sid = String(t.shift_id || '');
+        if (!sid) return;
+        if (!grouped[sid]) grouped[sid] = [];
+        if (!grouped[sid].some((existing: any) => String(existing.id) === String(t.id))) {
+          grouped[sid].push(t);
+        }
+      });
+
+      setShifts(shiftRows);
+      setTasksByShift(grouped);
+
+      const mapped: ReportSummary[] = shiftRows.map((s: any) => {
+        const checkIn = s.check_in_at || s.start_time;
+        const checkOut = s.check_out_at || s.end_time;
+        const inDate = checkIn ? new Date(checkIn) : null;
+        const outDate = checkOut ? new Date(checkOut) : null;
+        const inTime = inDate && !isNaN(inDate.getTime()) ? inDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '—';
+        const outTime = outDate && !isNaN(outDate.getTime()) ? outDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Aktif';
+        let durasi = '—';
+        if (inDate && outDate && !isNaN(inDate.getTime()) && !isNaN(outDate.getTime())) {
+          const mins = Math.max(0, Math.round((outDate.getTime() - inDate.getTime()) / 60000));
+          const h = Math.floor(mins / 60);
+          const m = mins % 60;
+          durasi = `${h}j ${m}m`;
+        }
+        const odoStart = s.start_odometer != null ? Number(s.start_odometer) : null;
+        const odoEnd = s.end_odometer != null ? Number(s.end_odometer) : null;
+        const totalKm = odoStart != null && odoEnd != null ? `${Math.max(0, odoEnd - odoStart).toLocaleString('id-ID')} km` : '—';
+        const shiftTasks = grouped[String(s.id)] || [];
+
+        return {
+          id: s.id,
+          reference: `Shift ${inDate && !isNaN(inDate.getTime()) ? inDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}`,
+          title: `Odo: ${odoStart != null ? odoStart.toLocaleString('id-ID') : '—'} → ${odoEnd != null ? odoEnd.toLocaleString('id-ID') : '—'} km (${totalKm})`,
+          assignmentStatus: checkOut ? 'completed' : 'on_route',
+          vehiclePlate: s.vehicle_plate_number || s.vehicle?.plate_number || null,
+          driverName: s.driver?.name || null,
+          destinationCount: shiftTasks.length,
+          assignmentDateLabel: `${inTime} → ${outTime}`,
+          assignmentTimeLabel: `Durasi: ${durasi}`,
+        };
+      });
+      setAutoReports(mapped);
+      setAutoTotal(mapped.length);
+    } catch (err: any) {
+      setAutoError(err?.response?.data?.message || 'Gagal memuat daftar laporan shift.');
+    } finally {
+      setAutoLoading(false);
+    }
+  }, [reports]);
+
+  useEffect(() => {
+    if (reports === undefined) {
+      fetchAutoReports();
+    }
+  }, [reports, fetchAutoReports]);
+
+  const effectiveReports = reports ?? autoReports;
+  const effectiveTotal = totalReports ?? autoTotal;
+  const effectiveLoading = reports !== undefined ? loading : autoLoading;
+  const effectiveError = reports !== undefined ? error : autoError;
+  const effectiveRefresh = onRefresh ?? (reports === undefined ? fetchAutoReports : undefined);
+  const effectiveOpenReport = onOpenReport ?? ((id: ReportId) => {
+    const found = shifts.find((s: any) => String(s.id) === String(id));
+    if (found) {
+      setSelectedShift(found);
+    }
+  });
+
   const {theme,toggleTheme} = useReportTheme();
   const [search,setSearch] = useState('');
   const [vehicle,setVehicle] = useState('');
   const [showFilter,setShowFilter] = useState(false);
   const [page,setPage] = useState(1);
-  const records = reports ?? EMPTY_REPORTS;
+  const records = effectiveReports ?? EMPTY_REPORTS;
   const vehicles = useMemo(()=>Array.from(new Set(records.map(r=>r.vehiclePlate).filter((v):v is string=>!!v))).sort(),[records]);
   const filtered = useMemo(()=>records.filter(r=>(!vehicle||r.vehiclePlate===vehicle)&&[r.reference,r.title,r.vehiclePlate,r.driverName].some(v=>String(v??'').toLowerCase().includes(search.trim().toLowerCase()))),[records,vehicle,search]);
   const pages = Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
   const safePage = Math.min(page,pages);
-  const total = totalReports ?? reports?.length;
+  const total = effectiveTotal ?? effectiveReports?.length;
   const reset = () => {setSearch('');setVehicle('');setPage(1);};
+
+  if (selectedShift) {
+    const shiftTasks = tasksByShift[String(selectedShift.id)] || [];
+    const checkIn = selectedShift.check_in_at || selectedShift.start_time;
+    const checkOut = selectedShift.check_out_at || selectedShift.end_time;
+    const inDate = checkIn ? new Date(checkIn) : null;
+    const outDate = checkOut ? new Date(checkOut) : null;
+    const odoStart = selectedShift.start_odometer != null ? Number(selectedShift.start_odometer) : null;
+    const odoEnd = selectedShift.end_odometer != null ? Number(selectedShift.end_odometer) : null;
+    const totalKm = odoStart != null && odoEnd != null ? `${Math.max(0, odoEnd - odoStart).toLocaleString('id-ID')} km` : '—';
+
+    return <div className="aqr aqr-list-page" data-aqr-theme={theme}>
+      <ReportHeader theme={theme} toggleTheme={toggleTheme} title="Detail Shift" onBack={() => setSelectedShift(null)} onRefresh={effectiveRefresh}/>
+      <main className="aqr-main">
+        <section className="aqr-cockpit" aria-label="Ringkasan shift">
+          <div className="aqr-cockpit-head"><span><Clock/> RINGKASAN SHIFT</span><small>{inDate && !isNaN(inDate.getTime()) ? inDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</small></div>
+          <div className="aqr-overview"><div><strong>{totalKm}</strong><p>Odo: {odoStart != null ? odoStart.toLocaleString('id-ID') : '—'} → {odoEnd != null ? odoEnd.toLocaleString('id-ID') : '—'} km</p></div></div>
+          <div className="aqr-overview-types">
+            <span><Clock/>{inDate && !isNaN(inDate.getTime()) ? inDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '—'} → {outDate && !isNaN(outDate.getTime()) ? outDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Aktif'}</span>
+            <span><Truck/>{selectedShift.vehicle_plate_number || selectedShift.vehicle?.plate_number || '—'}</span>
+            <span><FileText/>{shiftTasks.length} Tugas</span>
+          </div>
+        </section>
+        <div className="aqr-section-head"><h2>Daftar Tugas di Shift Ini</h2><small>{shiftTasks.length} tugas</small></div>
+        {shiftTasks.length === 0 ? (
+          <div className="aqr-panel aqr-empty"><FileText/><h2>Belum ada tugas</h2><p>Tidak ada tugas yang tercatat pada shift ini.</p></div>
+        ) : (
+          <div className="aqr-list">
+            {shiftTasks.map((t: any) => {
+              const tOdoStart = t.start_odometer != null ? Number(t.start_odometer).toLocaleString('id-ID') : '—';
+              const tOdoEnd = (t.completed_odometer ?? t.end_odometer) != null ? Number(t.completed_odometer ?? t.end_odometer).toLocaleString('id-ID') : '—';
+              const st = reportStatus(t.status);
+              return (
+                <button type="button" className="aqr-panel aqr-report-card" key={t.id} onClick={() => navigate(`/tasks/${t.id}?tab=report`)}>
+                  <div className="aqr-card-main">
+                    <span className="aqr-type-icon"><Truck/></span>
+                    <span className="aqr-card-ref">
+                      <strong>{t.reference_number || `TRP-${t.id}`}</strong>
+                      <small>{t.pickup_name || 'Asal'} → {t.destination || 'Tujuan'}</small>
+                      <span className="aqr-card-vehicle">Odo: {tOdoStart} → {tOdoEnd} km</span>
+                    </span>
+                    <ChevronRight className="aqr-chevron"/>
+                  </div>
+                  <div className="aqr-card-meta">
+                    <span className={`aqt-badge aqt-${st.tone}`} style={{fontSize:'11px',padding:'2px 8px'}}>{st.label}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </main>
+      <div className="aqr-bottom-nav"><BottomNav/></div>
+    </div>;
+  }
   return <div className="aqr aqr-list-page" data-aqr-theme={theme}>
-    <ReportHeader theme={theme} toggleTheme={toggleTheme} onRefresh={onRefresh} onOpenNotifications={onOpenNotifications} onOpenMenu={onOpenMenu}/>
+    <ReportHeader theme={theme} toggleTheme={toggleTheme} onRefresh={effectiveRefresh} onOpenNotifications={onOpenNotifications} onOpenMenu={onOpenMenu}/>
     <main className="aqr-main">
       <div className="aqr-page-title"><div><h1>Laporan</h1><p>Dokumentasi dan aktivitas operasional driver.</p></div><span className="aqr-title-icon"><FileText/></span></div>
       <section className="aqr-cockpit" aria-label="Ringkasan laporan">
-        <div className="aqr-cockpit-head"><span><FileText/> REPORT OVERVIEW</span><small>{totalReports!=null?'Total server':'Data diterima'}</small></div>
+        <div className="aqr-cockpit-head"><span><FileText/> REPORT OVERVIEW</span><small>{effectiveTotal!=null?'Total server':'Data diterima'}</small></div>
         <div className="aqr-overview"><div><strong>{reportText(total)}</strong><p>Total laporan penugasan</p></div><svg aria-hidden="true" viewBox="0 0 100 84"><rect x="14" y="15" width="51" height="61" rx="6" fill="#1b3f68" stroke="#5078a8"/><path d="M28 7H59L80 28V71A5 5 0 0 1 75 76H28A5 5 0 0 1 23 71V12A5 5 0 0 1 28 7Z" fill="#274e7d" stroke="#88b4e9"/><path d="M59 7V28H80M35 37H67M35 45H67M35 53H55" fill="none" stroke="#a9c4e6" strokeWidth="2" strokeLinecap="round"/><circle cx="77" cy="65" r="16" fill="#166654" stroke="#62dab4"/><path d="M69 65L75 71L85 59" stroke="#a2f3d5" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
         <div className="aqr-overview-types"><span><Truck/>Operasional</span><span><Wallet/>Keuangan</span><span><FolderOpen/>Dokumentasi</span></div>
       </section>
-      <div className="aqr-section-head"><h2>Daftar laporan</h2><small>{reports?`${filtered.length} laporan`: '—'}</small></div>
+      <div className="aqr-section-head"><h2>Daftar laporan</h2><small>{effectiveReports?`${filtered.length} laporan`: '—'}</small></div>
       <div className="aqr-toolbar"><div className="aqr-search"><Search/><input type="search" aria-label="Cari laporan" placeholder="Cari DO atau kendaraan..." value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}}/>{search&&<button type="button" aria-label="Hapus pencarian" onClick={()=>{setSearch('');setPage(1);}}><X/></button>}</div><button type="button" className="aqr-button aqr-secondary" aria-expanded={showFilter} onClick={()=>setShowFilter(v=>!v)}><SlidersHorizontal/> Filter{vehicle?' (1)':''}</button></div>
       {showFilter&&<section className="aqr-panel aqr-filter"><label htmlFor="aqr-vehicle">Kendaraan</label><select id="aqr-vehicle" value={vehicle} onChange={e=>{setVehicle(e.target.value);setPage(1);}}><option value="">Semua kendaraan</option>{vehicles.map(v=><option key={v} value={v}>{v}</option>)}</select><button type="button" className="aqr-text-button" onClick={reset}>Reset filter</button></section>}
-      {totalReports!=null&&totalReports>records.length&&<p className="aqr-hint">Pencarian dan filter berlaku pada {records.length} laporan yang telah dimuat.</p>}
-      {loading?<div className="aqr-panel aqr-empty" role="status"><Loader2 className="aqr-spin"/><p>Memuat laporan...</p></div>:error?<div className="aqr-panel aqr-empty" role="alert"><AlertCircle/><h2>Laporan tidak dapat dimuat</h2><p>{error}</p>{onRefresh&&<button className="aqr-button aqr-secondary" onClick={onRefresh}>Coba lagi</button>}</div>:!reports?<div className="aqr-panel aqr-empty"><FileText/><h2>Data laporan belum terhubung</h2><p>Hubungkan data dari halaman laporan existing.</p></div>:!filtered.length?<div className="aqr-panel aqr-empty"><FileText/><h2>Tidak ada laporan</h2><p>{search||vehicle?'Tidak ada laporan yang sesuai dengan filter.':'Belum ada laporan yang tersedia.'}</p>{(search||vehicle)&&<button className="aqr-button aqr-secondary" onClick={reset}>Reset filter</button>}</div>:<>
-        <div className="aqr-list">{filtered.slice((safePage-1)*PAGE_SIZE,safePage*PAGE_SIZE).map(r=><button type="button" className="aqr-panel aqr-report-card" key={r.id} onClick={()=>onOpenReport?.(r.id)} disabled={!onOpenReport} aria-label={`Lihat laporan ${r.reference}`}>
+      {effectiveTotal!=null&&effectiveTotal>records.length&&<p className="aqr-hint">Pencarian dan filter berlaku pada {records.length} laporan yang telah dimuat.</p>}
+      {effectiveLoading?<div className="aqr-panel aqr-empty" role="status"><Loader2 className="aqr-spin"/><p>Memuat laporan...</p></div>:effectiveError?<div className="aqr-panel aqr-empty" role="alert"><AlertCircle/><h2>Laporan tidak dapat dimuat</h2><p>{effectiveError}</p>{effectiveRefresh&&<button className="aqr-button aqr-secondary" onClick={effectiveRefresh}>Coba lagi</button>}</div>:!effectiveReports?<div className="aqr-panel aqr-empty"><FileText/><h2>Data laporan belum terhubung</h2><p>Hubungkan data dari halaman laporan existing.</p></div>:!filtered.length?<div className="aqr-panel aqr-empty"><FileText/><h2>Tidak ada laporan</h2><p>{search||vehicle?'Tidak ada laporan yang sesuai dengan filter.':'Belum ada laporan yang tersedia.'}</p>{(search||vehicle)&&<button className="aqr-button aqr-secondary" onClick={reset}>Reset filter</button>}</div>:<>
+        <div className="aqr-list">{filtered.slice((safePage-1)*PAGE_SIZE,safePage*PAGE_SIZE).map(r=><button type="button" className="aqr-panel aqr-report-card" key={r.id} onClick={()=>effectiveOpenReport(r.id)} aria-label={`Lihat laporan ${r.reference}`}>
           <div className="aqr-card-main"><span className="aqr-type-icon"><FileText/></span><span className="aqr-card-ref"><strong>{reportText(r.reference)}</strong><small>{r.title||'Penugasan Driver'}</small><span className="aqr-card-vehicle"><Truck/>{reportText(r.vehiclePlate)}<span className="aqr-dot"/> {r.destinationCount==null?'—':`${r.destinationCount} Titik tujuan`}</span></span><ChevronRight className="aqr-chevron"/></div>
           <div className="aqr-card-meta"><span><Calendar/>{reportText(r.assignmentDateLabel)}</span><span><Clock/>{reportText(r.assignmentTimeLabel)}</span></div>
         </button>)}</div>

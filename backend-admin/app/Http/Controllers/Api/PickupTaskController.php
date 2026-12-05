@@ -34,6 +34,12 @@ class PickupTaskController extends Controller
 
         $pickups = DB::table('pickup_tasks')
             ->whereNull('pickup_tasks.deleted_at')
+            ->when($roleName === 'driver', function ($q) use ($user) {
+                $q->where(function ($sub) use ($user) {
+                    $sub->where('pickup_tasks.driver_id', $user->id)
+                        ->orWhere('pickup_tasks.co_driver_id', $user->id);
+                });
+            })
             ->leftJoin('vehicles', 'pickup_tasks.vehicle_id', '=', 'vehicles.id')
             ->leftJoin('users as driver', 'pickup_tasks.driver_id', '=', 'driver.id')
             ->leftJoin('users as co_driver', 'pickup_tasks.co_driver_id', '=', 'co_driver.id')
@@ -69,6 +75,12 @@ class PickupTaskController extends Controller
             
         $deliveries = DB::table('delivery_assignments')
             ->whereNull('delivery_assignments.deleted_at')
+            ->when($roleName === 'driver', function ($q) use ($user) {
+                $q->where(function ($sub) use ($user) {
+                    $sub->where('delivery_assignments.driver_id', $user->id)
+                        ->orWhere('delivery_assignments.co_driver_id', $user->id);
+                });
+            })
             ->join('sales_orders', 'delivery_assignments.sales_order_id', '=', 'sales_orders.id')
             ->leftJoin('vehicles', 'delivery_assignments.vehicle_id', '=', 'vehicles.id')
             ->leftJoin('users as driver', 'delivery_assignments.driver_id', '=', 'driver.id')
@@ -238,10 +250,11 @@ class PickupTaskController extends Controller
         $user = Auth::user();
         $roleName = strtolower($user->roleRelation->name ?? $user->role->name ?? '');
 
-        $task = PickupTask::with(['driver', 'coDriver', 'vehicle', 'shift.expenses', 'items', 'attachments.uploader'])->find($id);
+        $task = PickupTask::with(['driver', 'coDriver', 'assignedBy', 'vehicle', 'shift.expenses', 'items', 'attachments.uploader'])->find($id);
 
         if ($task) {
             $task->task_type = 'pickup';
+            $task->histories = \App\Models\TaskHistory::where('task_id', $task->id)->orderBy('created_at', 'asc')->get();
             if ($roleName === 'driver') {
                 $isExpired = $task->assigned_at && \Carbon\Carbon::parse($task->assigned_at)->startOfDay()->lt(now()->startOfDay());
                 if ($task->driver_id === null || ($task->driver_id != $user->id && $task->co_driver_id != $user->id) || ($isExpired && !in_array($task->status, ['completed', 'delivered']) && !$task->is_out_of_city)) {
@@ -258,6 +271,7 @@ class PickupTaskController extends Controller
 
         if ($delivery) {
             $delivery->task_type = 'delivery';
+            $delivery->histories = \App\Models\TaskHistory::where('task_id', $delivery->id)->orderBy('created_at', 'asc')->get();
             
             if ($roleName === 'driver') {
                 $isExpired = $delivery->assigned_at && \Carbon\Carbon::parse($delivery->assigned_at)->startOfDay()->lt(now()->startOfDay());
@@ -365,6 +379,9 @@ class PickupTaskController extends Controller
                 $updateData[$field] = $request->input($field);
             }
         }
+        if ($request->filled('recipient_name') && empty($updateData['receiver_name'])) {
+            $updateData['receiver_name'] = $request->input('recipient_name');
+        }
 
         if ($request->has('has_issue')) {
             $updateData['has_issue'] = filter_var($request->input('has_issue'), FILTER_VALIDATE_BOOLEAN);
@@ -394,14 +411,14 @@ class PickupTaskController extends Controller
             }
         }
 
-        // Link to active shift if not yet linked when driver is working on the task
-        if (!$task->shift_id && in_array($newStatus, ['on_route', 'arrived', 'delivered'])) {
+        // Link to active shift when driver is working on the task (also updates if reassigned from another driver's shift)
+        if (in_array($newStatus, ['on_route', 'arrived', 'delivered'])) {
             $driverId = $task->driver_id ?? $request->user()?->id;
             if ($driverId) {
                 $activeShift = \App\Models\Shift::where('driver_id', $driverId)
                     ->whereNull('check_out_at')
                     ->first();
-                if ($activeShift) {
+                if ($activeShift && $task->shift_id !== $activeShift->id) {
                     $updateData['shift_id'] = $activeShift->id;
                 }
             }
@@ -410,6 +427,30 @@ class PickupTaskController extends Controller
         switch ($newStatus) {
             case 'on_route':
                 if (!$task->started_at) $updateData['started_at'] = now();
+                if (!$task->start_odometer && !$request->filled('odometer')) {
+                    $shiftId = $updateData['shift_id'] ?? $task->shift_id;
+                    $shift = $activeShift ?? ($shiftId ? \App\Models\Shift::find($shiftId) : null);
+                    $prevEndOdo = null;
+
+                    if ($shiftId) {
+                        $prevPickup = \App\Models\PickupTask::where('shift_id', $shiftId)
+                            ->where('id', '!=', $task->id)
+                            ->whereNotNull('completed_odometer')
+                            ->orderByDesc('completed_at')
+                            ->orderByDesc('updated_at')
+                            ->first();
+
+                        if ($prevPickup) {
+                            $prevEndOdo = $prevPickup->completed_odometer;
+                        }
+                    }
+
+                    if ($prevEndOdo !== null) {
+                        $updateData['start_odometer'] = $prevEndOdo;
+                    } elseif ($shift && $shift->start_odometer !== null) {
+                        $updateData['start_odometer'] = $shift->start_odometer;
+                    }
+                }
                 break;
             case 'pending':
             case 'arrived':
