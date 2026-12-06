@@ -33,7 +33,7 @@
 .aqd .aqd-header button:focus-visible, .aqd .aqd-main button:focus-visible { outline:2px solid var(--aqd-blue); outline-offset:3px; }
 .aqd .aqd-main button:disabled { opacity:.6; cursor:wait; }
 .aqd .aqd-header h1,.aqd .aqd-main h1,.aqd .aqd-main h2,.aqd .aqd-main h3,.aqd .aqd-main p,.aqd .aqd-main dl,.aqd .aqd-main dd { margin:0; }
-.aqd .aqd-header { background:var(--aqd-surface); border-bottom:1px solid var(--aqd-line); }
+.aqd .aqd-header { background:var(--aqd-surface); border-bottom:1px solid var(--aqd-line); padding-top:env(safe-area-inset-top, 0px); }
 .aqd .aqd-header-inner { max-width:1080px; margin:auto; padding:12px 16px; display:flex; gap:10px; align-items:center; min-height:68px; }
 .aqd .aqd-icon-button { position:relative; flex:none; display:grid; place-items:center; width:42px; height:44px; border:1px solid var(--aqd-line); border-radius:12px; background:var(--aqd-surface); color:var(--aqd-ink); }
 .aqd .aqd-icon-button svg { width:19px; height:19px; }
