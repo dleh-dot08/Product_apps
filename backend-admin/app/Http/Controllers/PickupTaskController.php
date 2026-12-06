@@ -683,10 +683,14 @@ class PickupTaskController extends Controller
         return redirect()->back()->with('success', 'Tugas berhasil dibuat dengan ' . count($request->items) . ' barang.');
     }
 
-    protected function sendPushNotification($userId, $title, $body)
+    protected function sendPushNotification($userId, $title, $body, array $data = [])
     {
         $user = \App\Models\User::find($userId);
-        if ($user && $user->expo_push_token) {
+        if (!$user) {
+            return;
+        }
+
+        if ($user->expo_push_token) {
             \Illuminate\Support\Facades\Http::post('https://exp.host/--/api/v2/push/send', [
                 'to' => $user->expo_push_token,
                 'title' => $title,
@@ -695,6 +699,10 @@ class PickupTaskController extends Controller
                 'priority' => 'high',
                 'channelId' => 'default',
             ]);
+        }
+
+        if ($user->web_push_subscription) {
+            app(\App\Services\WebPushService::class)->sendToUser($user, $title, $body, $data);
         }
     }
 

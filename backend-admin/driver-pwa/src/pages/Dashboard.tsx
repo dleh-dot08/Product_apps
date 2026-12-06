@@ -155,7 +155,7 @@ export const DashboardPage: React.FC = () => {
     if (hour < 18) return 'Selamat sore';
     return 'Selamat malam';
   };
-  const driverName = driverUser.name || 'Driver AQPA';
+  const driverName = driverUser.name || dashboardData?.driver?.name || dashboardData?.user?.name || 'Driver AQPA';
   const driverInitial = driverName.split(' ').filter(Boolean).map((part: string) => part.charAt(0)).join('').slice(0, 2).toUpperCase();
   const todayTasks: any[] = dashboardData?.today_tasks?.filter(
     (t: any) => !['failed', 'cancelled', 'terkendala'].includes(t.status?.toLowerCase() ?? '')
