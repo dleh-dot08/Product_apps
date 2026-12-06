@@ -8,7 +8,7 @@
 .aqt :is(.aqt-header,.aqt-main,.aqt-action-bar,.aqt-modal) :is(button,a,input,textarea,select):focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 .aqt button:disabled{opacity:.55;cursor:not-allowed}
 .aqt :is(.aqt-header,.aqt-main,.aqt-action-bar,.aqt-modal) svg{width:18px;height:18px;flex:none;vertical-align:middle}
-.aqt .aqt-header{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line)}
+.aqt .aqt-header{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
 .aqt .aqt-header-inner{max-width:1080px;min-height:68px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
 .aqt .aqt-brand{min-width:0;flex:1;background:none;border:0;padding:0;color:var(--ink);text-align:left;line-height:1;display:grid;gap:5px}
 .aqt .aqt-brand strong{display:flex;align-items:center;gap:5px;font-size:25px;font-weight:850;letter-spacing:-1.3px;font-style:italic}
