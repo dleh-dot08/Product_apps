@@ -264,7 +264,7 @@ class PickupTaskController extends Controller
         if ($task) {
             $task->task_type = 'pickup';
             $task->histories = \App\Models\TaskHistory::where('task_id', $task->id)->orderBy('created_at', 'asc')->get();
-            if (!$request->boolean('show_all')) {
+            if (!request()->boolean('show_all')) {
                 $isExpired = $task->assigned_at && \Carbon\Carbon::parse($task->assigned_at)->startOfDay()->lt(now()->startOfDay());
                 if ($task->driver_id === null || ($task->driver_id != $user->id && $task->co_driver_id != $user->id) || ($isExpired && !in_array($task->status, ['completed', 'delivered']) && !$task->is_out_of_city)) {
                     $task->status = 'Tidak Terkirim';
@@ -282,7 +282,7 @@ class PickupTaskController extends Controller
             $delivery->task_type = 'delivery';
             $delivery->histories = \App\Models\TaskHistory::where('task_id', $delivery->id)->orderBy('created_at', 'asc')->get();
             
-            if (!$request->boolean('show_all')) {
+            if (!request()->boolean('show_all')) {
                 $isExpired = $delivery->assigned_at && \Carbon\Carbon::parse($delivery->assigned_at)->startOfDay()->lt(now()->startOfDay());
                 if ($delivery->driver_id === null || ($delivery->driver_id != $user->id && $delivery->co_driver_id != $user->id) || ($isExpired && !in_array($delivery->status, ['completed', 'delivered']) && !$delivery->is_out_of_city)) {
                     $delivery->status = 'Tidak Terkirim';
