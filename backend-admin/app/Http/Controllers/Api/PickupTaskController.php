@@ -34,7 +34,10 @@ class PickupTaskController extends Controller
 
         $pickups = DB::table('pickup_tasks')
             ->whereNull('pickup_tasks.deleted_at')
-            ->where('pickup_tasks.status', '!=', 'draft')
+            ->where(function ($q) {
+                $q->whereNull('pickup_tasks.status')
+                  ->orWhere('pickup_tasks.status', '!=', 'draft');
+            })
             ->when(!$request->boolean('show_all'), function ($q) use ($user) {
                 $q->where(function ($sub) use ($user) {
                     $sub->where('pickup_tasks.driver_id', $user->id)
@@ -76,7 +79,10 @@ class PickupTaskController extends Controller
             
         $deliveries = DB::table('delivery_assignments')
             ->whereNull('delivery_assignments.deleted_at')
-            ->where('delivery_assignments.status', '!=', 'draft')
+            ->where(function ($q) {
+                $q->whereNull('delivery_assignments.status')
+                  ->orWhere('delivery_assignments.status', '!=', 'draft');
+            })
             ->when(!$request->boolean('show_all'), function ($q) use ($user) {
                 $q->where(function ($sub) use ($user) {
                     $sub->where('delivery_assignments.driver_id', $user->id)

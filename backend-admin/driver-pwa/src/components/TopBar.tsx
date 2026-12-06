@@ -35,7 +35,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   return (
-    <div className="aqd" data-aqd-theme={theme} style={{ minHeight: 'auto', background: 'transparent' }}>
+    <div className="aqd" data-aqd-theme={theme} style={{ minHeight: 'auto', background: 'transparent', padding: 0, margin: 0 }}>
       <header className="aqd-header">
       <div className="aqd-header-inner">
         <button
