@@ -92,7 +92,10 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({reports,totalReports,lo
         const sid = String(t.shift_id || '');
         if (!sid) return;
         if (!grouped[sid]) grouped[sid] = [];
-        if (!grouped[sid].some((existing: any) => String(existing.id) === String(t.id))) {
+        const idx = grouped[sid].findIndex((existing: any) => String(existing.id) === String(t.id));
+        if (idx >= 0) {
+          grouped[sid][idx] = { ...grouped[sid][idx], ...t };
+        } else {
           grouped[sid].push(t);
         }
       });
