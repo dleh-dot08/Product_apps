@@ -21,7 +21,7 @@ class DriverShiftController extends Controller
             'start_odometer' => 'required|integer',
             'start_fuel' => 'required|string',
             'photos' => 'nullable|array|max:10',
-            'photos.*' => 'image|max:5120', // Max 5MB per photo
+            'photos.*' => 'image|max:25600', // Max 25MB per photo
             'vehicle_condition' => 'nullable|string', // Kondisi mobil
             'fuel_price_per_liter' => 'nullable|numeric'
         ]);
@@ -147,7 +147,7 @@ class DriverShiftController extends Controller
     {
         $request->validate([
             'end_odometer' => 'required|integer',
-            'end_evidence_photo' => 'nullable|image|max:5120',
+            'end_evidence_photo' => 'nullable|image|max:25600',
             'expenses' => 'nullable|string', // JSON string of expenses if any
         ]);
 
