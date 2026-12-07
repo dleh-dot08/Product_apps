@@ -69,6 +69,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({reports,totalReports,lo
   const [shifts, setShifts] = useState<any[]>([]);
   const [tasksByShift, setTasksByShift] = useState<Record<string, any[]>>({});
   const [selectedShift, setSelectedShift] = useState<any | null>(null);
+  const [previewPhoto, setPreviewPhoto] = useState<{ url: string; label: string } | null>(null);
 
   const fetchAutoReports = useCallback(async () => {
     if (reports !== undefined) return;
@@ -268,16 +269,45 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({reports,totalReports,lo
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '10px' }}>
               {shiftPhotos.map((p, idx) => (
-                <a key={idx} href={p.url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', flexDirection: 'column', gap: '4px', textDecoration: 'none', color: 'inherit' }}>
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setPreviewPhoto(p)}
+                  style={{ display: 'flex', flexDirection: 'column', gap: '4px', background: 'transparent', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
+                >
                   <img src={p.url} alt={p.label} loading="lazy" style={{ width: '100%', height: '84px', objectFit: 'cover', borderRadius: '8px', border: '1px solid var(--aqr-line, #e2e8f0)' }} />
-                  <span style={{ fontSize: '11px', lineHeight: 1.2, opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.label}</span>
-                </a>
+                  <span style={{ fontSize: '11px', lineHeight: 1.2, opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>{p.label}</span>
+                </button>
               ))}
             </div>
           )}
         </div>
       </main>
       <div className="aqr-bottom-nav"><BottomNav/></div>
+      {previewPhoto && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewPhoto.label}
+          onClick={() => setPreviewPhoto(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15, 23, 42, 0.85)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
+        >
+          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: '540px', background: 'var(--aqr-surface, #ffffff)', borderRadius: '14px', overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.35)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--aqr-line, #e2e8f0)' }}>
+              <strong style={{ fontSize: '14px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{previewPhoto.label}</strong>
+              <button type="button" aria-label="Tutup foto" onClick={() => setPreviewPhoto(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', color: 'inherit' }}>
+                <X size={20} />
+              </button>
+            </div>
+            <div style={{ padding: '12px', display: 'flex', justifyContent: 'center', background: '#0f172a' }}>
+              <img src={previewPhoto.url} alt={previewPhoto.label} style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain', borderRadius: '8px' }} />
+            </div>
+            <div style={{ padding: '10px 16px', display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid var(--aqr-line, #e2e8f0)' }}>
+              <button type="button" className="aqr-button aqr-secondary" onClick={() => setPreviewPhoto(null)}>Tutup</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>;
   }
   return <div className="aqr aqr-list-page" data-aqr-theme={theme}>
