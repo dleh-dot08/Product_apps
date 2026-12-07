@@ -1347,6 +1347,14 @@ class PickupTaskController extends Controller
             }
         }
 
+        if ($manifest->driver_id) {
+            $this->sendPushNotification(
+                $manifest->driver_id,
+                'Penugasan Diperbarui',
+                'Daftar tugas pada Delivery Order ' . $manifest->manifest_number . ' telah diperbarui.'
+            );
+        }
+
         return redirect()->route('pickup-tasks.list-penugasan')->with('success', 'Daftar tugas pada penugasan ' . $manifest->manifest_number . ' berhasil diperbarui.');
     }
 
@@ -1531,6 +1539,14 @@ class PickupTaskController extends Controller
                     ]);
                 }
             }
+        }
+
+        if ($manifest->driver_id) {
+            $this->sendPushNotification(
+                $manifest->driver_id,
+                'Penugasan Baru',
+                'Anda mendapatkan penugasan baru dengan No DO: ' . $manifestNumber
+            );
         }
 
         return redirect()->route('pickup-tasks.list-penugasan')->with('success', 'Penugasan berhasil dibuat dengan No DO: ' . $manifestNumber);
