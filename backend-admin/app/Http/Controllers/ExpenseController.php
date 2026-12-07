@@ -68,7 +68,7 @@ class ExpenseController extends Controller
             'category' => 'required|string|in:fuel,toll,parking,meal,other',
             'amount' => 'required|numeric|min:1',
             'description' => 'nullable|string',
-            'receipt' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'receipt' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:25600',
             'occurred_at' => 'nullable|date',
         ]);
 

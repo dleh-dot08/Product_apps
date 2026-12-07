@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   User,
@@ -26,6 +26,12 @@ export const LoginPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const { isInstalled, showIosGuide, setShowIosGuide, promptInstall } = usePwaInstall();
 
+  useEffect(() => {
+    if (localStorage.getItem('driver_token')) {
+      navigate('/', { replace: true });
+    }
+  }, [navigate]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
@@ -51,7 +57,7 @@ export const LoginPage: React.FC = () => {
         localStorage.setItem('driver_user', JSON.stringify(response.data.user || {}));
 
         requestNotificationPermission();
-        navigate('/');
+        navigate('/', { replace: true });
       } else {
         setErrorMsg('Respon login tidak valid');
       }

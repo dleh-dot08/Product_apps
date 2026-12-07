@@ -30,22 +30,10 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Interceptor tangani jika token expired / unauthorized
+// Interceptor response: jangan hapus token otomatis agar driver hanya logout lewat tombol Logout
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Hanya redirect jika 401 dan bukan dari endpoint /login itu sendiri
-    if (
-      error.response &&
-      error.response.status === 401 &&
-      !error.config?.url?.includes('/login')
-    ) {
-      localStorage.removeItem('driver_token');
-      localStorage.removeItem('driver_user');
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
-      }
-    }
     return Promise.reject(error);
   }
 );
