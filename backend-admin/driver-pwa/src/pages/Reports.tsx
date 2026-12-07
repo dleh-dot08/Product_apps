@@ -198,8 +198,13 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({reports,totalReports,lo
       }
     };
 
-    addPhoto(selectedShift.start_odometer_photo || selectedShift.check_in_photo || selectedShift.start_photo, 'Foto Awal Shift');
+    addPhoto(selectedShift.start_evidence_photo || selectedShift.start_odometer_photo || selectedShift.check_in_photo || selectedShift.start_photo, 'Foto Awal Shift');
     addPhoto(selectedShift.vehicle_photo_in, 'Foto Kendaraan (Masuk)');
+    if (Array.isArray(selectedShift.attachments)) {
+      for (const att of selectedShift.attachments) {
+        addPhoto(att.file_url || att.url || att.file_path || att.path, 'Foto Shift');
+      }
+    }
 
     for (const t of shiftTasks) {
       const ref = t.reference_number || t.po_number || t.so_number || t.do_number || `Tugas #${String(t.id).slice(0, 6)}`;
@@ -213,7 +218,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({reports,totalReports,lo
       }
     }
 
-    addPhoto(selectedShift.end_odometer_photo || selectedShift.check_out_photo || selectedShift.end_photo, 'Foto Clock Out');
+    addPhoto(selectedShift.end_evidence_photo || selectedShift.end_odometer_photo || selectedShift.check_out_photo || selectedShift.end_photo, 'Foto Clock Out');
     addPhoto(selectedShift.vehicle_photo_out, 'Foto Kendaraan (Keluar)');
 
     return <div className="aqr aqr-list-page" data-aqr-theme={theme}>

@@ -249,15 +249,37 @@ class DriverShiftController extends Controller
     {
         $user = $request->user();
 
-        $shifts = Shift::with(['vehicle:id,plate_number,name', 'pickupTasks', 'deliveryAssignments.salesOrder'])
+        $shifts = Shift::with(['vehicle:id,plate_number,name', 'pickupTasks.attachments', 'deliveryAssignments.attachments', 'deliveryAssignments.salesOrder'])
             ->where('driver_id', $user->id)
             ->orderByDesc('created_at')
             ->limit(50)
             ->get();
 
-        $results = $shifts->map(function ($shift) {
+        $shiftAttachments = \App\Models\TaskAttachment::whereIn('task_id', $shifts->pluck('id'))
+            ->get()
+            ->groupBy('task_id');
+
+        $resolveMinioUrl = function (?string $path): ?string {
+            if (!$path) return null;
+            if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+                return $path;
+            }
+            return \Illuminate\Support\Facades\Storage::disk('minio')->url($path);
+        };
+
+        $results = $shifts->map(function ($shift) use ($shiftAttachments, $resolveMinioUrl) {
             $date = $shift->work_date ?: ($shift->check_in_at ? \Carbon\Carbon::parse($shift->check_in_at)->format('Y-m-d') : now()->format('Y-m-d'));
             $tasks = $shift->pickupTasks->concat($shift->deliveryAssignments)->values();
+            $attachments = ($shiftAttachments->get($shift->id) ?? collect())->map(function ($att) use ($resolveMinioUrl) {
+                return [
+                    'id' => $att->id,
+                    'file_name' => $att->file_name,
+                    'file_path' => $att->file_path,
+                    'file_url' => $resolveMinioUrl($att->file_path),
+                    'task_type' => $att->task_type ?? null,
+                ];
+            })->values();
+
             return [
                 'id' => $shift->id,
                 'work_date' => $date,
@@ -266,6 +288,9 @@ class DriverShiftController extends Controller
                 'check_out_at' => $shift->check_out_at,
                 'start_odometer' => $shift->start_odometer,
                 'end_odometer' => $shift->end_odometer,
+                'start_evidence_photo' => $resolveMinioUrl($shift->start_evidence_photo),
+                'end_evidence_photo' => $resolveMinioUrl($shift->end_evidence_photo),
+                'attachments' => $attachments,
                 'vehicle_plate_number' => $shift->vehicle->plate_number ?? null,
                 'vehicle_name' => $shift->vehicle->name ?? null,
                 'tasks' => $tasks,
