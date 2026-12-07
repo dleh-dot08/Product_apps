@@ -311,7 +311,6 @@ export const ExpenseModal: React.FC<Props> = ({ visible, onClose, onSuccess }) =
                   <input
                     type="file"
                     accept="image/*"
-                    capture="environment"
                     onChange={handleReceiptChange}
                     className="hidden"
                   />

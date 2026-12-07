@@ -184,6 +184,38 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({reports,totalReports,lo
     const odoEnd = selectedShift.end_odometer != null ? Number(selectedShift.end_odometer) : null;
     const totalKm = odoStart != null && odoEnd != null ? `${Math.max(0, odoEnd - odoStart).toLocaleString('id-ID')} km` : '—';
 
+    const resolvePhotoUrl = (path?: string | null) => {
+      if (!path) return null;
+      if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) return path;
+      return path.startsWith('/') ? path : `/storage/${path.replace(/^storage\//, '')}`;
+    };
+
+    const shiftPhotos: { url: string; label: string }[] = [];
+    const addPhoto = (raw: string | null | undefined, label: string) => {
+      const url = resolvePhotoUrl(raw);
+      if (url && !shiftPhotos.some((p) => p.url === url)) {
+        shiftPhotos.push({ url, label });
+      }
+    };
+
+    addPhoto(selectedShift.start_odometer_photo || selectedShift.check_in_photo || selectedShift.start_photo, 'Foto Awal Shift');
+    addPhoto(selectedShift.vehicle_photo_in, 'Foto Kendaraan (Masuk)');
+
+    for (const t of shiftTasks) {
+      const ref = t.reference_number || t.po_number || t.so_number || t.do_number || `Tugas #${String(t.id).slice(0, 6)}`;
+      addPhoto(t.proof_photo, `Bukti ${ref}`);
+      addPhoto(t.pickup_photo, `Pickup ${ref}`);
+      addPhoto(t.delivery_photo, `Delivery ${ref}`);
+      if (Array.isArray(t.attachments)) {
+        for (const att of t.attachments) {
+          addPhoto(att.file_url || att.url || att.file_path || att.path, att.label || `Lampiran ${ref}`);
+        }
+      }
+    }
+
+    addPhoto(selectedShift.end_odometer_photo || selectedShift.check_out_photo || selectedShift.end_photo, 'Foto Clock Out');
+    addPhoto(selectedShift.vehicle_photo_out, 'Foto Kendaraan (Keluar)');
+
     return <div className="aqr aqr-list-page" data-aqr-theme={theme}>
       <ReportHeader theme={theme} toggleTheme={toggleTheme} title="Detail Shift" onBack={() => setSelectedShift(null)} onRefresh={effectiveRefresh}/>
       <main className="aqr-main">
@@ -224,6 +256,21 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({reports,totalReports,lo
             })}
           </div>
         )}
+        <div className="aqr-section-head"><h2>Dokumentasi Foto Shift</h2><small>{shiftPhotos.length} foto</small></div>
+        <div className="aqr-panel" style={{ padding: '12px', marginBottom: '16px' }}>
+          {shiftPhotos.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '13px', opacity: 0.75, textAlign: 'center', padding: '8px 0' }}>Belum ada foto yang diunggah pada shift ini.</p>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '10px' }}>
+              {shiftPhotos.map((p, idx) => (
+                <a key={idx} href={p.url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', flexDirection: 'column', gap: '4px', textDecoration: 'none', color: 'inherit' }}>
+                  <img src={p.url} alt={p.label} loading="lazy" style={{ width: '100%', height: '84px', objectFit: 'cover', borderRadius: '8px', border: '1px solid var(--aqr-line, #e2e8f0)' }} />
+                  <span style={{ fontSize: '11px', lineHeight: 1.2, opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.label}</span>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
       </main>
       <div className="aqr-bottom-nav"><BottomNav/></div>
     </div>;
