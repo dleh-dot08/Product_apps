@@ -59,7 +59,7 @@ class PackagingCalculatorService
                     'section' => 'Bawah',
                     'part_name' => 'Penyangga',
                     'include' => strtolower($detail->bawah_penyanggah_status ?? 'include') === 'include' ? '1' : '0',
-                    'direction' => $detail->bawah_penyanggah_arahpemasangan ?? 'Horizontal',
+                    'direction' => 'Vertikal',
                     'material_kode' => $detail->bawah_penyanggah_material ?? 'BK02',
                 ];
             }
@@ -578,7 +578,7 @@ class PackagingCalculatorService
                         'section' => 'Bawah',
                         'part_name' => 'Penyangga',
                         'include' => strtolower($calculation->bawah_penyanggah_status ?? 'include') === 'include' ? '1' : '0',
-                        'direction' => $calculation->bawah_penyanggah_arahpemasangan ?? $calculation->bawah_penyanggah_arah ?? 'Horizontal',
+                        'direction' => 'Vertikal',
                         'material_kode' => $calculation->bawah_penyanggah_material ?? 'BK02',
                     ];
                 }
@@ -1227,96 +1227,28 @@ class PackagingCalculatorService
     /**
      * Hitung layout Penyangga Bawah.
      *
-     * Algoritma:
-     *  - Jika ada Penutup (lebarPapan > 0):
-     *    Setiap "slot" = t_penyangga + celah_penyangga + celah_papan
-     *    N_penyangga  = ceil(L / (t_penyangga + celah_penyangga + lebarPapan + celah_papan))
-     *    → papan mengisi sela-sela, penyangga di antara papan
-     *  - Jika tidak ada Penutup:
-     *    Gunakan formula lama: dari tepi, distribusi simetris per jarak.
-     *
-     * Return tambahan:
-     *  - 'celah_efektif'  : celah aktual antara papan (= t_penyangga + celah_penyangga + celah_papan)
-     *  - 'penyangga_muat' : bool, apakah t_penyangga ≤ celah_efektif
+     * Arah selalu Vertikal. Jumlah mengikuti Kaki Balok, sama seperti
+     * penyangga Depan/Belakang.
      */
-    private function calculateBottomSupportLayout(
-        $outerP, $outerL, $arah, $lebarPenyangga,
-        $celahPenyangga, $include,
-        $lebarPapan = 0, $celahPapan = 0
-    ) {
-        if ($include == 0 || $include === '0' || $include === 'Exclude'
-            || strtolower($include) === 'exclude' || $lebarPenyangga <= 0) {
-            return ['qty' => 0, 'length' => 0, 'sisa_ujung' => 0,
-                    'celah_efektif' => 0, 'penyangga_muat' => false];
-        }
-
-        $dimensiSusun = ($arah === 'Vertikal') ? $outerP : $outerL;
-        $length       = ($arah === 'Vertikal') ? $outerL : $outerP;
-
-        if ($lebarPapan > 0) {
-            // --- Mode terintegrasi: Papan + Penyangga saling mengisi ---
-            // Ruang antar-papan (celah_efektif) = lebar_penyangga + celah_penyangga + celah_papan (kiri+kanan)
-            // Catatan: lebar_penyangga = material->width, BUKAN thickness
-            $celahEfektif = $lebarPenyangga + $celahPenyangga + $celahPapan;
-            $langkah      = $lebarPapan + $celahEfektif; // satu modul: lebar_papan + ruang_antar
-
-            // N papan: gunakan FLOOR agar tidak overflow (papan+penyangga <= dimensiSusun)
-            // floor((L + celahEfektif) / langkah) → papan muat, sisanya jadi margin ujung
-            $nPapan      = ($langkah > 0)
-                ? max(1, (int) floor(($dimensiSusun + $celahEfektif) / $langkah))
-                : 1;
-            $totalQty    = max(0, $nPapan - 1); // penyangga di antara papan
-
-            // Total panjang terpakai
-            $totalUsed   = ($nPapan * $lebarPapan) + ($totalQty * $lebarPenyangga)
-                         + ($totalQty * ($celahPenyangga + $celahPapan));
-            $sisaUjung   = max(0, ($dimensiSusun - $totalUsed) / 2);
-
-            // Validasi: apakah lebar penyangga muat dalam ruang celah yang tersedia?
-            // (lebar_penyangga = material->width, ini yang harus <= celah_efektif)
-            $penyanggaMuat = ($celahEfektif >= $lebarPenyangga);
-
-            return [
-                'qty'            => $totalQty,
-                'length'         => $length,
-                'sisa_ujung'     => $sisaUjung,
-                'celah_efektif'  => $celahEfektif,
-                'penyangga_muat' => $penyanggaMuat,
-            ];
-        }
-
-        // --- Mode lama (tanpa papan): distribusi simetris dari tepi ---
-        $areaPerSisi    = ($dimensiSusun - $lebarPenyangga) / 2;
-        $langkahPenyangga = $celahPenyangga + $lebarPenyangga;
-        $qtyPerSisi     = ($langkahPenyangga > 0) ? floor($areaPerSisi / $langkahPenyangga) : 0;
-        $totalQty       = 1 + (2 * $qtyPerSisi);
-        $sisaUjungTotal = $dimensiSusun
-                        - ($totalQty * $lebarPenyangga)
-                        - (($totalQty - 1) * $celahPenyangga);
-        $sisaUjung = max(0, $sisaUjungTotal / 2);
+    private function calculateBottomSupportLayout($outerL, $qtyKakiBalok, $include)
+    {
+        $excluded = $include == 0
+            || $include === '0'
+            || strtolower((string) $include) === 'exclude';
+        $totalQty = $excluded ? 0 : max(0, (int) $qtyKakiBalok);
 
         return [
-            'qty'            => $totalQty,
-            'length'         => $length,
-            'sisa_ujung'     => $sisaUjung,
-            'celah_efektif'  => $celahPenyangga,
-            'penyangga_muat' => true,
+            'qty' => $totalQty,
+            'length' => $outerL,
+            'direction' => 'Vertikal',
         ];
     }
 
     /**
      * Hitung layout Penutup (Papan) Bawah.
      *
-     * Algoritma:
-     *  - Jika ada Penyangga (qtyPenyangga > 0 dan lebarPenyangga > 0):
-     *    N_papan = N_penyangga + 1  (papan di tepi kiri, antar-penyangga, dan tepi kanan)
-     *    Validasi: celah antar-papan = t_penyangga + celah_penyangga + celah_papan >= t_penyangga
-     *    → info 'penyangga_muat' dikembalikan
-     *  - Jika tidak ada Penyangga:
-     *    N_papan dari formula: ceil((L + celah) / (lebar + celah))
-     *
-     * celahPenyangga = jarak_penyanggah_bawah (user-input)
-     * celahPenutup   = gap_bawah (user-input)
+     * Jumlah dan posisi papan hanya dipengaruhi lebar material serta celah
+     * penutup. Penyangga berada pada lapisan terpisah.
      */
     private function calculateBottomCoverLayout(
         $qtyPenyangga, $arah, $outerP, $outerL,
@@ -1338,23 +1270,14 @@ class PackagingCalculatorService
             return ['qty' => 1, 'length' => $length, 'penyangga_muat' => true];
         }
 
-        // Celah efektif di antara dua papan = t_penyangga + celah_penyangga + celah_papan (kiri + kanan)
-        $celahEfektif  = ($lebarPenyangga > 0)
-            ? $lebarPenyangga + $celahPenyangga + $celahPenutup
-            : $celahPenutup;
-        $penyanggaMuat = ($lebarPenyangga <= 0) || ($celahEfektif >= $lebarPenyangga);
+        // Penutup adalah lapisan terpisah; jaraknya hanya mengikuti gap penutup.
+        $celahEfektif = max(0, $celahPenutup);
+        $penyanggaMuat = true;
 
-        if ($qtyPenyangga > 0 && $lebarPenyangga > 0) {
-            // Papan = penyangga + 1 (satu di setiap ujung dan sela)
-            $qtyTotal = $qtyPenyangga + 1;
-        } else {
-            // Tidak ada penyangga: hitung dari dimensi dengan celah papan saja
-            $langkah  = $lebarPenutup + $celahPenutup;
-            $qtyTotal = ($langkah > 0)
-                ? (int) ceil(($crossSpan + $celahPenutup) / $langkah)
-                : 1;
-            $qtyTotal = max(1, $qtyTotal);
-        }
+        $langkah = $lebarPenutup + $celahEfektif;
+        $qtyTotal = $langkah > 0
+            ? max(1, (int) ceil($crossSpan / $langkah) - 1)
+            : 1;
 
         return [
             'qty'            => $qtyTotal,
@@ -1488,17 +1411,16 @@ class PackagingCalculatorService
         $lebarPB    = $ptbMat ? (float)$ptbMat->width : 0;
         $celahPB    = (float)($params['gap_bawah'] ?? 0); // celah sisi kiri+kanan papan bawah
 
-        // Penyangga Bawah — terintegrasi dengan papan jika ada Penutup
+        // Penyangga bawah selalu Vertikal dan jumlahnya mengikuti
+        // penyangga Depan/Belakang.
         $pbOverride   = collect($customDetails)->where('section', 'Bawah')->where('part_name', 'Penyangga')->first();
-        $pbDirection  = $pbOverride['direction'] ?? ($pbOverride['arah'] ?? $arahGlobal);
+        $pbDirection = 'Vertikal';
         $pbIncludeVal = $pbOverride['include'] ?? $pbInclude;
 
-        // Pass lebarPapan & celahPapan agar algoritma presisi bisa berjalan
         $pbLayout = $this->calculateBottomSupportLayout(
-            $outerP, $outerL, $pbDirection,
-            $lebarPenyanggaBawah, $jarakBawah, $pbIncludeVal,
-            ($ptbInclude && !$isTripleks) ? $lebarPB : 0, // lebarPapan — 0 jika tidak ada papan
-            $celahPB                                       // celahPapan (gap_bawah)
+            $outerL,
+            $qtyKB,
+            $pbIncludeVal
         );
 
         $qtyPenyanggaBawah = $pbLayout['qty'];
@@ -1540,25 +1462,26 @@ class PackagingCalculatorService
             $pMat = $getMat($pKode);
             $tebal = $pMat ? (float)$pMat->thickness : 0;
             $lebar = $pMat ? (float)$pMat->width : 0;
+            $arah = $override['direction'] ?? ($override['arah'] ?? ($atasOverride['direction'] ?? ($atasOverride['arah'] ?? 'Vertikal')));
 
             if ($pName === 'Atas') {
-                $pPanjang = $P; 
-                $pQty = $qtyKB; 
+                $pPanjang = $arah === 'Horizontal' ? $P : $L;
+                $dimensiSusun = $arah === 'Horizontal' ? $L : $P;
             } elseif ($pName === 'Kanan' || $pName === 'Kiri') {
-                $pPanjang = $tinggiTiang;
-                
-                $jarakSamping = $jarakAtas * 2;
-                
-                // Using outerP because Kanan and Kiri run along the length (Panjang) of the box
-                $qtySamping = $jarakSamping > 0 ? (int) floor($outerP / $jarakSamping) : 0;
-                
-                $pQty = max(1, $qtySamping);
+                $pPanjang = $arah === 'Horizontal' ? $L : $tinggiTiang;
+                $dimensiSusun = $arah === 'Horizontal' ? $T : $L;
             } else {
-                $pPanjang = $tinggiTiang;
-                $pQty = $qtyKB; 
+                $pPanjang = $arah === 'Horizontal' ? $P : $tinggiTiang;
+                $dimensiSusun = $arah === 'Horizontal' ? $T : $P;
             }
 
-            $arah = $override['direction'] ?? ($override['arah'] ?? ($atasOverride['direction'] ?? ($atasOverride['arah'] ?? 'Vertikal')));
+            if (in_array($pName, ['Atas', 'Depan', 'Belakang'], true)) {
+                $pQty = $qtyKB;
+            } else {
+                $pQty = $jarakAtas > 0
+                    ? max(0, (int) ceil($dimensiSusun / $jarakAtas) - 1)
+                    : 0;
+            }
             $details[] = $this->formatDetailRow('Penyangga', $pName, $pMat, $pKode, $arah, '', $tebal, $lebar, $pPanjang, max(0, $pQty), 1);
         }
 

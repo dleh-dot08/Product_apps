@@ -56,12 +56,8 @@ class PackagingCalculationController extends Controller
             ], 422);
         }
 
-        $bawahPenyanggaArah = $request->bawah_penyangga_arah;
+        $bawahPenyanggaArah = 'Vertikal';
         $bawahPenutupArah = $request->bawah_penutup_arah;
-        if ($bawahPenyanggaArah && $bawahPenutupArah && $bawahPenyanggaArah !== $bawahPenutupArah) {
-            \Log::warning("Arah Penutup Bawah ({$bawahPenutupArah}) dinormalisasi agar sama dengan Arah Penyangga Bawah ({$bawahPenyanggaArah})");
-            $bawahPenutupArah = $bawahPenyanggaArah;
-        }
 
         try {
             $item0 = (is_array($request->items) && count($request->items) > 0) ? $request->items[0] : [];
@@ -288,12 +284,8 @@ class PackagingCalculationController extends Controller
             ], 422);
         }
 
-        $bawahPenyanggaArahUpdate = $request->bawah_penyangga_arah ?? $calculation->bawah_penyanggah_arahpemasangan;
+        $bawahPenyanggaArahUpdate = 'Vertikal';
         $bawahPenutupArahUpdate = $request->bawah_penutup_arah ?? $calculation->bawah_penutup_arahpemasangan;
-        if ($bawahPenyanggaArahUpdate && $bawahPenutupArahUpdate && $bawahPenyanggaArahUpdate !== $bawahPenutupArahUpdate) {
-            \Log::warning("Arah Penutup Bawah ({$bawahPenutupArahUpdate}) dinormalisasi agar sama dengan Arah Penyangga Bawah ({$bawahPenyanggaArahUpdate}) pada Update");
-            $bawahPenutupArahUpdate = $bawahPenyanggaArahUpdate;
-        }
 
         try {
             $updateData = [
