@@ -3042,10 +3042,7 @@
                                     ? $statusIsIncluded($fallbackBawahPenyanggaStatus, true)
                                     : ($detailBawahPenyangga ? $detailIsIncluded($detailBawahPenyangga, true) : true);
                     
-                                $bawahPenyanggaArah = data_get($detailBawahPenyangga, 'direction')
-                                    ?? (isset($calculation)
-                                        ? ($calculation->bawah_penyanggah_arahpemasangan ?? $calculation->bawah_penyanggah_arah ?? $calculation->bawah_penyangga_arah ?? 'Horizontal')
-                                        : 'Horizontal');
+                                $bawahPenyanggaArah = 'Vertikal';
                     
                                 $bawahPenyanggaMaterialFallback = isset($calculation)
                                     ? ($calculation->bawah_penyanggah_material ?? $calculation->bawah_penyangga_material ?? '-')
@@ -5142,8 +5139,9 @@
 
             offsets.forEach(off => {
                 let n = nailModel.clone();
-                // Scale up nails specifically for bottom area (Penyangga) so they are more visible
-                n.scale.multiplyScalar(2.5);
+                // nailModel is already normalized to a 50 mm real-world nail in init3D().
+                // Do not enlarge it again: the old 2.5x multiplier produced 125 mm
+                // nails that appeared to float far outside 20-40 mm timber.
                 
                 let nx = mesh.position.x, ny = mesh.position.y, nz = mesh.position.z;
                 
@@ -5211,8 +5209,8 @@
 
             corners.forEach(corner => {
                 let n = nailModel.clone();
-                // Scale up nails to make them more visible in the 3D visual
-                n.scale.multiplyScalar(2.5);
+                // Keep the normalized physical size from init3D(). Enlarging this
+                // clone made every board nail visibly protrude from the surface.
                 
                 let nx = mesh.position.x;
                 let ny = mesh.position.y;
@@ -5416,14 +5414,23 @@
                     const cKanan = getPenyanggaConfig('Penyangga', 'Kanan', arahGlobal === 'Horizontal' ? T : L);
                     const cAtas = getPenyanggaConfig('Penyangga', 'Atas', arahGlobal === 'Horizontal' ? L : P);
                     const cBawah = getPenyanggaConfig('Bawah', 'Penyangga', arahGlobal === 'Horizontal' ? L : P);
+                    const kakiBalokDetail = activeDetails.find(d =>
+                        d.section === 'Bawah'
+                        && (d.part_name === 'Kaki Balok' || d.part_name === 'Additional Balok')
+                    );
+                    const qtyKakiBalok = kakiBalokDetail && kakiBalokDetail.material_kode !== '-'
+                        ? Math.max(0, parseInt(kakiBalokDetail.quantity) || 0)
+                        : 0;
 
                     const faces = [
-                        { id: 'front', name: 'Depan', qty: cDepan.qty, orientation: cDepan.orientation },
-                        { id: 'back', name: 'Belakang', qty: cBelakang.qty, orientation: cBelakang.orientation },
+                        { id: 'front', name: 'Depan', qty: qtyKakiBalok, orientation: cDepan.orientation },
+                        { id: 'back', name: 'Belakang', qty: qtyKakiBalok, orientation: cBelakang.orientation },
                         { id: 'right', name: 'Kanan', qty: cKanan.qty, orientation: cKanan.orientation },
                         { id: 'left', name: 'Kiri', qty: cKiri.qty, orientation: cKiri.orientation },
-                        { id: 'top', name: 'Atas', qty: cAtas.qty, orientation: cAtas.orientation },
-                        { id: 'bottom', name: 'Bawah', qty: cBawah.qty, orientation: cBawah.orientation }
+                        { id: 'top', name: 'Atas', qty: qtyKakiBalok, orientation: cAtas.orientation },
+                        // Penyangga bawah selalu Vertikal dan mengikuti jumlah
+                        // penyangga Depan/Belakang.
+                        { id: 'bottom', name: 'Bawah', qty: qtyKakiBalok, orientation: 'V' }
                     ];
 
                     faces.forEach(function (face) {
@@ -5523,12 +5530,11 @@
                                 }
                                 const vLen = h_m - rTopW.t - (topKakiBalokY - b_w);
                                 const yCenter = (topKakiBalokY - b_w) + (vLen / 2);
-                                let positions_z = [];
-                                const interval = 0.8;
-                                const start_z = -((count - 1) * interval) / 2;
-                                for (let i = 0; i < count; i++) {
-                                    positions_z.push(start_z + i * interval);
-                                }
+                                const positions_z = evenlySpaced(
+                                    count,
+                                    -w_m / 2 + pDim.hw,
+                                    w_m / 2 - pDim.hw
+                                );
                                 positions_z.forEach(function (z) {
                                     let bMesh = addBeam(new THREE.Vector3(pDim.t, Math.max(pDim.w, vLen), pDim.w), new THREE.Vector3(x, yCenter, z), supportMaterial, face.name + ' vertikal');
                                     addNailsForPenyangga(bMesh, face.id);
@@ -5567,14 +5573,10 @@
                         } else if (face.id === 'bottom') {
                             let t_penutup_b_c = 0;
                             let t_penyangga_b_c = 0;
-                            let w_penutup_b_c = 0.15;
-                            let countPenutup = 0;
                             if (typeof hasBawahPenutup !== 'undefined' && hasBawahPenutup && typeof activeDetails !== 'undefined') {
                                 const pBawah = activeDetails.find(d => d.section === 'Bawah' && d.part_name === 'Penutup');
                                 if (pBawah && pBawah.material_kode !== '-') {
                                     t_penutup_b_c = parseFloat(pBawah.calculated_thickness) / 1000;
-                                    w_penutup_b_c = parseFloat(pBawah.calculated_width) / 1000;
-                                    countPenutup = parseInt(pBawah.quantity) || 0;
                                 }
                             }
                             if (typeof activeDetails !== 'undefined') {
@@ -5596,41 +5598,18 @@
                             const outer_l = l_m + (typeof hasCover !== 'undefined' && hasCover ? t_penutup_samping_p * 2 : 0);
                             const outer_w = w_m + (typeof hasCover !== 'undefined' && hasCover ? t_penutup_samping_p * 2 : 0);
 
-                            const faceArahPeny = pDim.arah || 'Horizontal';
-                            face.orientation = (faceArahPeny === 'Horizontal' || faceArahPeny === 'H') ? 'H' : 'V';
+                            face.orientation = 'V';
                             let L_susun = (face.orientation === 'H') ? outer_w : outer_l;
-                            let celahPeny = (typeof maxSpacingBawah !== 'undefined' ? maxSpacingBawah : 0) / 1000;
-                            let celahPapan = (typeof celahBawah !== 'undefined' ? celahBawah : 0) / 1000;
                             let lebarPeny = pDim.w;
-                            let lebarPapan = w_penutup_b_c;
 
-                            positions = [];
-                            if (countPenutup > 0) {
-                                let nPapan = countPenutup;
-                                let nPeny = count;
-                                
-                                let totalSolid = (nPapan * lebarPapan) + (nPeny * lebarPeny);
-                                let sisaRuang = Math.max(0, L_susun - totalSolid);
-                                let jumlahGap = 2 * nPeny;
-                                let gapActual = (jumlahGap > 0) ? sisaRuang / jumlahGap : 0;
-                                let startPos = -L_susun / 2;
-
-                                for (let i = 0; i < nPeny; i++) {
-                                    let center = startPos + lebarPapan + gapActual + (lebarPeny / 2) + (i * (lebarPeny + lebarPapan + 2 * gapActual));
-                                    positions.push(center);
-                                }
-                            } else {
-                                let nPeny = count;
-                                let startPos = -L_susun / 2 + (lebarPeny / 2);
-                                let endPos = L_susun / 2 - (lebarPeny / 2);
-                                if (nPeny === 1) {
-                                    positions.push(0);
-                                } else if (nPeny > 1) {
-                                    for(let i=0; i<nPeny; i++) {
-                                        positions.push(startPos + (endPos - startPos) * (i / (nPeny - 1)));
-                                    }
-                                }
-                            }
+                            // Penyangga adalah lapisan terpisah dari papan. Sebarkan
+                            // seluruh penyangga di dalam bentang, tanpa menambahkan
+                            // lebar papan ke langkah posisinya.
+                            positions = evenlySpaced(
+                                count,
+                                -L_susun / 2 + lebarPeny / 2,
+                                L_susun / 2 - lebarPeny / 2
+                            );
 
                             if (face.orientation === 'H') {
                                 positions.forEach(function (z) {
@@ -5651,6 +5630,7 @@
                 if ((showPenutupAtas || showPenutupBawah) && hasCover) {
                     const makeBoardLayout = (crossSpan, boardWidth, gap, isFullBoard, forcedCount = null) => {
                         const safeWidth = Math.max(0.01, Math.min(boardWidth, crossSpan));
+                        const safeGap = Math.max(0, gap);
                         let count = 0;
                         let pieceCross = safeWidth;
                         const positions = [];
@@ -5665,17 +5645,21 @@
                             }
                         } else {
                             if (forcedCount !== null) {
-                                count = forcedCount;
+                                count = Math.max(1, Math.min(80, forcedCount));
                                 if (count === 1) {
                                     positions.push(0);
                                     sizes.push(safeWidth);
                                 } else if (count > 1) {
-                                    // Use the user's explicit gap to center the group, rather than stretching it
-                                    const totalGroupWidth = (count * safeWidth) + ((count - 1) * gap);
-                                    const startOffset = -totalGroupWidth / 2 + safeWidth / 2;
+                                    // The cover gap is the only spacing between boards. Supports
+                                    // are a separate layer and must not create an extra visual gap.
+                                    pieceCross = Math.min(safeWidth, crossSpan / count);
+                                    const maxGapThatFits = Math.max(0, (crossSpan - count * pieceCross) / (count - 1));
+                                    const effectiveGap = Math.min(safeGap, maxGapThatFits);
+                                    const totalGroupWidth = (count * pieceCross) + ((count - 1) * effectiveGap);
+                                    const startOffset = -totalGroupWidth / 2 + pieceCross / 2;
                                     for (let i = 0; i < count; i++) {
-                                        positions.push(startOffset + i * (safeWidth + gap));
-                                        sizes.push(safeWidth);
+                                        positions.push(startOffset + i * (pieceCross + effectiveGap));
+                                        sizes.push(pieceCross);
                                     }
                                 }
                             } else {
@@ -5688,7 +5672,7 @@
                                     }
                                     positions.push(currentY + boardSize / 2);
                                     sizes.push(boardSize);
-                                    currentY += boardSize + gap;
+                                    currentY += boardSize + safeGap;
                                     count++;
                                 }
                             }
@@ -5854,64 +5838,6 @@
 
                             const forcedCount = penutupDetail && penutupDetail.quantity ? parseInt(penutupDetail.quantity) : null;
                             let layout = makeBoardLayout(crossSpan, w_penutup, gapM, isFull, forcedCount);
-
-                            if ((face.id === 'bottom' || face.id === 'top') && forcedCount !== null && forcedCount > 0 && !isFull) {
-                                let customPositions = [];
-                                let customSizes = [];
-                                
-                                let t_py_w = 0.08;
-                                let countPeny = 0;
-                                let pPeny = null;
-                                if (face.id === 'bottom') {
-                                    pPeny = typeof activeDetails !== 'undefined' ? activeDetails.find(d => d.section === 'Bawah' && d.part_name === 'Penyangga') : null;
-                                } else {
-                                    pPeny = typeof activeDetails !== 'undefined' ? activeDetails.find(d => d.section === 'Penyangga' && d.part_name === 'Atas') : null;
-                                }
-                                
-                                if (pPeny && pPeny.material_kode !== '-') {
-                                    t_py_w = parseFloat(pPeny.calculated_width) / 1000;
-                                    countPeny = parseInt(pPeny.quantity) || 0;
-                                }
-                                
-                                let celahPeny = (typeof maxSpacingBawah !== 'undefined' ? maxSpacingBawah : 0) / 1000;
-                                let celahPapan = (typeof celahBawah !== 'undefined' ? celahBawah : 0) / 1000;
-                                let lebarPeny = t_py_w;
-                                let lebarPapan = w_penutup;
-                                
-                                let L_susun = crossSpan; 
-                                
-                                if (countPeny > 0) {
-                                    let nPapan = forcedCount || 1;
-                                    let nPeny = countPeny;
-                                    
-                                    let totalSolid = (nPapan * lebarPapan) + (nPeny * lebarPeny);
-                                    let sisaRuang = Math.max(0, L_susun - totalSolid);
-                                    let jumlahGap = 2 * nPeny;
-                                    let gapActual = (jumlahGap > 0) ? sisaRuang / jumlahGap : 0;
-                                    let startPos = -L_susun / 2;
-                                    
-                                    for (let i = 0; i < nPapan; i++) {
-                                        let center = startPos + (lebarPapan / 2) + (i * (lebarPapan + lebarPeny + 2 * gapActual));
-                                        customPositions.push(center);
-                                        customSizes.push(lebarPapan);
-                                    }
-                                } else {
-                                    // Fallback to evenly spaced if no penyangga
-                                    let nPapan = forcedCount;
-                                    let startPos = -L_susun / 2 + (lebarPapan / 2);
-                                    let endPos = L_susun / 2 - (lebarPapan / 2);
-                                    if (nPapan === 1) {
-                                        customPositions.push(0);
-                                        customSizes.push(lebarPapan);
-                                    } else {
-                                        for(let i=0; i<nPapan; i++) {
-                                            customPositions.push(startPos + (endPos - startPos) * (i / (nPapan - 1)));
-                                            customSizes.push(lebarPapan);
-                                        }
-                                    }
-                                }
-                                layout = { count: customPositions.length, pieceCross: w_penutup, positions: customPositions, sizes: customSizes };
-                            }
 
                             layout.positions.forEach(function (pos, index) {
                                 const pSize = layout.sizes ? layout.sizes[index] : layout.pieceCross;
@@ -7188,7 +7114,6 @@
 
             // Sync Penyangga -> Penutup
             syncOppositeArah(atasPenyanggaArah, atasPenutupArah);
-            syncOppositeArah(bawahPenyanggaArah, bawahPenutupArah);
 
             window.printWith3DImage = function() {
                 const canvas = document.getElementById('crate-canvas');

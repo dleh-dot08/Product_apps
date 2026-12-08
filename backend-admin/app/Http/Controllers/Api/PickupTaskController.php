@@ -372,7 +372,7 @@ class PickupTaskController extends Controller
 
         $newStatus = $request->input('status');
 
-        if ($newStatus === 'arrived' && filter_var($request->input('has_issue'), FILTER_VALIDATE_BOOLEAN)) {
+        if (in_array($newStatus, ['arrived', 'delivered']) && filter_var($request->input('has_issue'), FILTER_VALIDATE_BOOLEAN)) {
             $newStatus = 'pending';
         }
 

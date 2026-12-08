@@ -55,7 +55,7 @@
         'bottom' => [
             'support' => [
                 'usage' => $calculation->bawah_penyanggah_status ?? 'Include',
-                'direction' => $calculation->bawah_penyanggah_arahpemasangan ?? 'Horizontal',
+                'direction' => 'Vertikal',
                 'material' => $calculation->bawah_penyanggah_material ?? '',
             ],
             'cover' => [
@@ -2529,9 +2529,8 @@
                             </select>
 
                             <!-- Penyanggah Bawah arah -->
-                            <select class="form-select" id="s2_pb_arah">
-                                <option value="Horizontal">Horizontal</option>
-                                <option value="Vertikal">Vertikal</option>
+                            <select class="form-select" id="s2_pb_arah" disabled>
+                                <option value="Vertikal" selected>Vertikal</option>
                             </select>
 
                             <select class="form-select" id="s2_pb_material">
@@ -3969,8 +3968,7 @@
                     bawah_penyangga_include:
                         payload.configuration.bottom.support.usage ===
                         'Include' ? 1 : 0,
-                    bawah_penyangga_arah:
-                        payload.configuration.bottom.support.direction,
+                    bawah_penyangga_arah: 'Vertikal',
                     bawah_penyangga_material:
                         payload.configuration.bottom.support.material,
 
@@ -4103,8 +4101,7 @@
 
                         pb_status:
                             payload.configuration.bottom.support.usage,
-                        pb_arah:
-                            payload.configuration.bottom.support.direction,
+                        pb_arah: 'Vertikal',
                         pb_material:
                             payload.configuration.bottom.support.material,
 
