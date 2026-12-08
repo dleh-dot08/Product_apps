@@ -2495,6 +2495,13 @@
                             $balokMaterials = \Illuminate\Support\Facades\DB::table('packing_material_prices')
                                                 ->where('component', 'LIKE', '%Balok%')
                                                 ->get();
+
+                            $penyanggahMaterials = \Illuminate\Support\Facades\DB::table('packing_material_prices')
+                                                ->where(function($q) {
+                                                    $q->where('component', 'LIKE', '%Balok%')
+                                                      ->orWhere('component', 'LIKE', '%Papan%');
+                                                })
+                                                ->get();
                             
                             $penutupMaterials = \Illuminate\Support\Facades\DB::table('packing_material_prices')
                                                 ->where(function($q) {
@@ -2535,8 +2542,8 @@
 
                             <select class="form-select" id="s2_pb_material">
                                 <option value="">Pilih Material...</option>
-                                @if(isset($balokMaterials) && count($balokMaterials) > 0)
-                                    @foreach($balokMaterials as $mat)
+                                @if(isset($penyanggahMaterials) && count($penyanggahMaterials) > 0)
+                                    @foreach($penyanggahMaterials as $mat)
                                         <option value="{{ $mat->code ?? $mat->id }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
                                     @endforeach
                                 @endif
@@ -2685,8 +2692,8 @@
 
                             <select class="form-select" id="s2_pa_material">
                                 <option value="">Pilih Material...</option>
-                                @if(isset($balokMaterials) && count($balokMaterials) > 0)
-                                    @foreach($balokMaterials as $mat)
+                                @if(isset($penyanggahMaterials) && count($penyanggahMaterials) > 0)
+                                    @foreach($penyanggahMaterials as $mat)
                                         <option value="{{ $mat->code ?? $mat->id }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
                                     @endforeach
                                 @endif
