@@ -2698,7 +2698,8 @@
                             : '-';
 
                         $packingType = isset($calculation)
-                            ? ($calculation->packaging_type
+                            ? ($calculation->type_packaging
+                                ?? $calculation->packaging_type
                                 ?? $calculation->packing_type
                                 ?? $calculation->package_type
                                 ?? 'Wooden Crate')
@@ -3153,7 +3154,7 @@
                                     : 'Tanpa Penutup';
                     
                                 $atasPenutupIncluded = $fallbackAtasPenutupTipe !== 'Tanpa Penutup' && $fallbackAtasPenutupTipe !== null
-                                    ? !in_array(strtolower(trim((string) $fallbackAtasPenutupTipe)), ['', '0', 'tanpa penutup', 'tidak makai penutup', 'tidak pakai papan', 'exclude'], true)
+                                    ? !in_array(strtolower(trim((string) $fallbackAtasPenutupTipe)), ['', '0', 'tanpa penutup', 'tidak makai penutup', 'tidak pakai papan', 'exclude', 'tanpa atap', 'rangka keliling', 'rangka + tulangan'], true)
                                     : ($detailAtasPenutup ? $detailIsIncluded($detailAtasPenutup, false) : false);
                     
                                 $atasPenutupTipe = $atasPenutupIncluded
@@ -4013,6 +4014,7 @@
                                 Ilustrasi
                             </h2>
                         </div>
+                        <div id="kerangka-model-status" class="small mb-2" role="status" hidden></div>
                         
                         <div class="visual-stage flex-grow-1 position-relative" id="crate-canvas-container" style="min-height: 700px; background-color: #f8fafc; border-radius: 12px; overflow: hidden;">
                             <!-- Floating CAD-Style Glassmorphic Toolbar (Line 1: Visibilitas) -->
@@ -4434,6 +4436,7 @@
     </div>
     @endif
 
+    <script src="{{ asset('packaging-asset/kerangka-geometry.js') }}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -4592,6 +4595,7 @@
         let crateAnimationFrameId = null;
         let crateResizeObserver = null;
         const calcId = "{{ $calculation->id ?? 'new' }}";
+        const backendPackingType = @json(isset($calculation) ? ($calculation->type_packaging ?? '') : '');
 
         function init3D() {
             if (crate3DInitialized || crate3DInitializing) return true;
@@ -4867,7 +4871,7 @@
             while (group.children.length) {
                 const child = group.children.pop();
                 if (child.geometry) child.geometry.dispose();
-                if (child.material && child.material.dispose && child.material !== frameMaterial && child.material !== supportMaterial) {
+                if (child.material && child.material.dispose && ![frameMaterial, supportMaterial, coverMaterial, plywoodMaterial].includes(child.material)) {
                     if (child.material.map && child.material.map.dispose) child.material.map.dispose();
                     child.material.dispose();
                 }
@@ -5064,6 +5068,8 @@
                 new THREE.Vector3(labelGap, 0, 0)
             );
         }
+
+        @include('packaging.partials._kerangka-renderer')
 
         function evenlySpaced(count, min, max) {
             const positions = [];
@@ -5267,6 +5273,8 @@
                 // Clear previous elements
                 clearGroup(modelGroup);
                 clearGroup(dimensionGroup);
+                dimensionGroup.position.set(0, 0, 0);
+                document.getElementById('kerangka-model-status').hidden = true;
 
                 // Inputs
                 const P = parseFloat(document.querySelector('input[name="length"]').value) || 0;
@@ -5279,8 +5287,17 @@
                 const celahAtas = parseFloat(document.querySelector('input[name="gap_atas"]').value) || 0;
                 const celahBawah = parseFloat(document.querySelector('input[name="gap_bawah"]').value) || 0;
 
-                if (P <= 0 || L <= 0 || T <= 0) return;
+                // Kerangka has its own parametric construction renderer. Read
+                // the modal selection when available so edits preview live.
+                const selectedPackingType = document.getElementById('productSetupModal')?.classList.contains('show')
+                    ? document.querySelector('#packingTypeStep input[name="packing_type"]:checked')?.value
+                    : backendPackingType;
+                if (String(selectedPackingType).toLowerCase() === 'kerangka') {
+                    drawKerangkaCrate(resetCamera);
+                    return;
+                }
 
+                if (P <= 0 || L <= 0 || T <= 0) return;
                 const bawahPenutupTipe = getConfigValue('bawah_penutup_tipe', 'Tanpa Penutup');
                 const atasPenutupTipe = getConfigValue('atas_penutup_tipe', 'Tanpa Penutup');
                 const hasBawahPenutup = (bawahPenutupTipe !== 'Tanpa Penutup' && bawahPenutupTipe !== 'Tidak makai penutup' && bawahPenutupTipe !== 'Tidak Pakai Papan' && bawahPenutupTipe !== '');
@@ -6098,6 +6115,16 @@
             // Start 3D Visualizer
             init3D();
             drawCrate(true);
+
+            const setupModal = document.getElementById('productSetupModal');
+            let kerangkaPreviewTimer;
+            const previewKerangka = () => {
+                clearTimeout(kerangkaPreviewTimer);
+                kerangkaPreviewTimer = setTimeout(() => drawCrate(true), 120);
+            };
+            setupModal?.addEventListener('input', previewKerangka);
+            setupModal?.addEventListener('change', previewKerangka);
+            setupModal?.addEventListener('hidden.bs.modal', previewKerangka);
 
             // Bind visualizer toggle modes and expand toggles
             [

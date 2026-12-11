@@ -1492,6 +1492,10 @@ class PackagingCalculatorService
             $atasOverride = collect($customDetails)->where('section', 'Penutup')->where('part_name', 'Atas')->first();
             
             $tipePenutup = $override['tipe_penutup'] ?? ($atasOverride['tipe_penutup'] ?? $jenisPenutup);
+            // Kerangka top modes describe open frames, not cladding boards.
+            if (in_array($tipePenutup, ['Tanpa Atap', 'Rangka Keliling', 'Rangka + Tulangan'], true)) {
+                continue;
+            }
             $isIncluded = $override['include'] ?? ($atasOverride['include'] ?? 1);
 
             if ($isIncluded == 0 || $isIncluded === '0' || $tipePenutup == 'Tanpa Penutup' || $tipePenutup == 'Tidak Pakai Papan' || $tipePenutup == 'Tidak makai penutup' || empty($tipePenutup)) {
