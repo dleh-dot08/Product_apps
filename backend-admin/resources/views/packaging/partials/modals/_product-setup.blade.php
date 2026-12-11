@@ -2288,6 +2288,394 @@
             </div>
         </div>
 
+        <!-- Dimensi Card (Full Width) -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <section class="s2-panel s2-dimension">
+                <div class="s2-panel-head" data-toggle-panel="dimensi">
+                    <span class="s2-panel-number">1</span>
+
+                    <span class="s2-panel-icon">
+                        <i class="fa-solid fa-ruler-combined"></i>
+                    </span>
+
+                    <h6 class="s2-panel-title">Dimensi</h6>
+                    <span class="s2-panel-toggle"><i class="fa-solid fa-chevron-up"></i></span>
+                </div>
+
+                <div class="s2-panel-body">
+                    <div class="d-flex align-items-center gap-4 w-100">
+
+                        <div class="s2-compact-field flex-fill">
+                            <label class="s2-compact-label" for="s2_length">
+                                <span class="s2-compact-icon">
+                                    <i class="fa-solid fa-arrows-left-right"></i>
+                                </span>
+                                Panjang
+                            </label>
+
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="s2_length"
+                                placeholder="0"
+                            >
+
+                            <span class="s2-unit">mm</span>
+                        </div>
+
+                        <div class="s2-compact-field flex-fill">
+                            <label class="s2-compact-label" for="s2_width">
+                                <span class="s2-compact-icon">
+                                    <i class="fa-solid fa-ruler-horizontal"></i>
+                                </span>
+                                Lebar
+                            </label>
+
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="s2_width"
+                                placeholder="0"
+                            >
+
+                            <span class="s2-unit">mm</span>
+                        </div>
+
+                        <div class="s2-compact-field flex-fill">
+                            <label class="s2-compact-label" for="s2_height">
+                                <span class="s2-compact-icon">
+                                    <i class="fa-solid fa-arrows-up-down"></i>
+                                </span>
+                                Tinggi
+                            </label>
+
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="s2_height"
+                                placeholder="0"
+                            >
+
+                            <span class="s2-unit">mm</span>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+            </div>
+        </div>
+
+        <!-- Baris 1 -->
+        <div class="row">
+            <div class="col-12">
+            <!-- Konfigurasi Area Bawah -->
+            <section class="s2-panel s2-bottom">
+                <div class="s2-panel-head" data-toggle-panel="area-bawah">
+                    <span class="s2-panel-number">2</span>
+
+                    <span class="s2-panel-icon">
+                        <i class="fa-solid fa-sliders"></i>
+                    </span>
+
+                    <h6 class="s2-panel-title">Konfigurasi Area Bawah</h6>
+                    <span class="s2-panel-toggle"><i class="fa-solid fa-chevron-up"></i></span>
+                </div>
+
+                <div class="s2-panel-body">
+                    <div id="kerangka-bottom-options" class="mb-3" hidden>
+                        <label for="kerangka-base-preset" class="form-label">Konstruksi Bawah / Pallet</label>
+                        <select id="kerangka-base-preset" class="form-select">
+                            <option value="B0">B0 - Tanpa alas tambahan</option>
+                            <option value="B1">B1 - Alas papan datar</option>
+                            <option value="B2">B2 - Pallet papan berdiri</option>
+                        </select>
+                        <p class="small text-muted mt-2 mb-0">Atur papan alas, penyangga pallet, dan pengikat bawah sesuai konstruksi yang dipilih.</p>
+                    </div>
+                    <div class="s2-component-table">
+
+                        <div class="s2-component-head">
+                            <span>Keterangan</span>
+                            <span>Nilai</span>
+                            <div></div>
+                            <span>Komponen</span>
+                            <span>Penggunaan</span>
+                            <span>Arah Pemasangan</span>
+                            <span>Material</span>
+                        </div>
+
+                        @php
+                            $balokMaterials = \Illuminate\Support\Facades\DB::table('packing_material_prices')
+                                                ->where(function($q) {
+                                                    $q->where('component', 'LIKE', '%Balok%')->orWhere('component', 'LIKE', '%Papan%');
+                                                })
+                                                ->get();
+
+                            $penyanggahMaterials = \Illuminate\Support\Facades\DB::table('packing_material_prices')
+                                                ->where(function($q) {
+                                                    $q->where('component', 'LIKE', '%Balok%')
+                                                      ->orWhere('component', 'LIKE', '%Papan%');
+                                                })
+                                                ->get();
+                            
+                            $penutupMaterials = \Illuminate\Support\Facades\DB::table('packing_material_prices')
+                                                ->where(function($q) {
+                                                    $q->where('component', 'LIKE', '%Papan%')
+                                                      ->orWhere('component', 'LIKE', '%Triplek%');
+                                                })
+                                                ->get();
+                        @endphp
+
+                        <!-- Penyanggah -->
+                        <div class="s2-component-row">
+                            <div class="s2-component-name" style="font-size: 0.65rem;">
+                                Jarak Penyanggah Bawah
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <input type="number" class="form-control" id="s2_jarak_bawah" value="300" placeholder="0">
+                                <span class="s2-unit" style="font-size: 0.6rem;">mm</span>
+                            </div>
+
+                            <div class="s2-v-divider"></div>
+
+                            <div class="s2-component-name">
+                                <span class="s2-mini-icon">
+                                    <i class="fa-solid fa-grip-lines"></i>
+                                </span>
+                                Penyanggah
+                            </div>
+
+                            <select class="form-select" id="s2_pb_status">
+                                <option value="Include">Include</option>
+                                <option value="Exclude">Exclude</option>
+                            </select>
+
+                            <!-- Penyanggah Bawah arah -->
+                            <select class="form-select" id="s2_pb_arah" disabled>
+                                <option value="Vertikal" selected>Vertikal</option>
+                            </select>
+
+                            <select class="form-select" id="s2_pb_material">
+                                <option value="">Pilih Material...</option>
+                                @if(isset($penyanggahMaterials) && count($penyanggahMaterials) > 0)
+                                    @foreach($penyanggahMaterials as $mat)
+                                        <option value="{{ $mat->code ?? $mat->id }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ $mat->component }} - {{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
+                                    @endforeach
+                                @endif
+                            </select>
+                        </div>
+
+                        <!-- Penutup -->
+                        <div class="s2-component-row">
+                            <div class="s2-component-name" style="font-size: 0.65rem;">
+                                Celah Bawah
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <input type="number" class="form-control" id="s2_gap_bawah" placeholder="0">
+                                <span class="s2-unit" style="font-size: 0.6rem;">mm</span>
+                            </div>
+
+                            <div class="s2-v-divider"></div>
+
+                            <div class="s2-component-name">
+                                <span class="s2-mini-icon">
+                                    <i class="fa-solid fa-border-all"></i>
+                                </span>
+                                Penutup
+                            </div>
+
+                            <select class="form-select" id="s2_ptb_status">
+                                <option value="Tanpa Penutup">Tanpa Penutup</option>
+                                <option value="Papan Full">Papan Full</option>
+                                <option value="Papan Setengah">Papan Setengah</option>
+                                <option value="Tripleks">Tripleks</option>
+                            </select>
+
+                            <select class="form-select" id="s2_ptb_arah">
+                                <option value="Horizontal">Horizontal</option>
+                                <option value="Vertikal">Vertikal</option>
+                            </select>
+
+                            <select class="form-select" id="s2_ptb_material">
+                                <option value="">Pilih Material...</option>
+                                @if(isset($penutupMaterials) && count($penutupMaterials) > 0)
+                                    @foreach($penutupMaterials as $mat)
+                                        @php $matType = (stripos($mat->component, 'triplek') !== false) ? 'Triplek' : 'Papan'; @endphp
+                                        <option value="{{ $mat->code ?? $mat->id }}" data-type="{{ $matType }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ $mat->component }} - {{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
+                                    @endforeach
+                                @endif
+                            </select>
+                        </div>
+
+                        <!-- Kaki Balok -->
+                        <div class="s2-component-row">
+                            <div></div>
+                            <div></div>
+                            <div class="s2-v-divider"></div>
+
+                            <div class="s2-component-name">
+                                <span class="s2-mini-icon">
+                                    <i class="fa-solid fa-grip-lines-vertical"></i>
+                                </span>
+                                Kaki Balok
+                            </div>
+
+                            <select class="form-select" id="s2_kb_status">
+                                <option value="Include">Include</option>
+                                <option value="Exclude">Exclude</option>
+                            </select>
+
+                            <select class="form-select" id="s2_kb_arah">
+                                <option value="Vertikal">Vertikal</option>
+                                <option value="Horizontal">Horizontal</option>
+                            </select>
+
+                            <select class="form-select" id="s2_kb_material">
+                                <option value="">Pilih Material...</option>
+                                @if(isset($balokMaterials) && count($balokMaterials) > 0)
+                                    @foreach($balokMaterials as $mat)
+                                        <option value="{{ $mat->code ?? $mat->id }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ $mat->component }} - {{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
+                                    @endforeach
+                                @endif
+                            </select>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+            </div>
+        </div>
+
+        <!-- Baris 2 -->
+        <div class="row">
+            <div class="col-12">
+            <!-- Konfigurasi Area Atas -->
+            <section class="s2-panel s2-top">
+                <div class="s2-panel-head" data-toggle-panel="area-atas">
+                    <span class="s2-panel-number">3</span>
+
+                    <span class="s2-panel-icon">
+                        <i class="fa-solid fa-sliders"></i>
+                    </span>
+
+                    <h6 class="s2-panel-title">Konfigurasi Area Atas</h6>
+                    <span class="s2-panel-toggle"><i class="fa-solid fa-chevron-up"></i></span>
+                </div>
+
+                <div class="s2-panel-body">
+                    <div id="kerangka-top-options" class="mb-3" hidden>
+                        <label for="kerangka-top-preset" class="form-label">Konstruksi Atas</label>
+                        <select id="kerangka-top-preset" class="form-select">
+                            <option value="T0">T0 - Tanpa atap</option>
+                            <option value="T1">T1 - Rangka keliling</option>
+                            <option value="T2">T2 - Rangka dan tulangan</option>
+                            <option value="T3">T3 - Penutup papan penuh</option>
+                        </select>
+                        <p class="small text-muted mt-2 mb-0">Pilih material kayu/papan untuk siku dan rangka. Penutup papan diatur saat memilih T3. Siku dan tulangan samping tetap mengikuti konfigurasi rangka meskipun tanpa atap.</p>
+                    </div>
+                    <div class="s2-component-table">
+
+                        <div class="s2-component-head">
+                            <span>Keterangan</span>
+                            <span>Nilai</span>
+                            <div></div>
+                            <span>Komponen</span>
+                            <span>Penggunaan</span>
+                            <span>Arah Pemasangan</span>
+                            <span>Material</span>
+                        </div>
+
+                        <!-- Penyanggah -->
+                        <div class="s2-component-row">
+                            <div class="s2-component-name" style="font-size: 0.65rem;">
+                                Jarak Penyanggah Atas
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <input type="number" class="form-control" id="s2_jarak_atas" value="300" placeholder="0">
+                                <span class="s2-unit" style="font-size: 0.6rem;">mm</span>
+                            </div>
+
+                            <div class="s2-v-divider"></div>
+
+                            <div class="s2-component-name">
+                                <span class="s2-mini-icon">
+                                    <i class="fa-solid fa-grip-lines"></i>
+                                </span>
+                                Penyanggah
+                            </div>
+
+                            <select class="form-select" id="s2_pa_status">
+                                <option value="Include">Include</option>
+                                <option value="Exclude">Exclude</option>
+                            </select>
+
+                            <!-- Penyanggah Atas arah -->
+                            <select class="form-select" id="s2_pa_arah">
+                                <option value="Horizontal">Horizontal</option>
+                                <option value="Vertikal">Vertikal</option>
+                            </select>
+
+                            <select class="form-select" id="s2_pa_material">
+                                <option value="">Pilih Material...</option>
+                                @if(isset($penyanggahMaterials) && count($penyanggahMaterials) > 0)
+                                    @foreach($penyanggahMaterials as $mat)
+                                        <option value="{{ $mat->code ?? $mat->id }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ $mat->component }} - {{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
+                                    @endforeach
+                                @endif
+                            </select>
+                        </div>
+
+                        <!-- Penutup -->
+                        <div class="s2-component-row">
+                            <div class="s2-component-name" style="font-size: 0.65rem;">
+                                Celah Atas
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <input type="number" class="form-control" id="s2_gap_atas" placeholder="0">
+                                <span class="s2-unit" style="font-size: 0.6rem;">mm</span>
+                            </div>
+
+                            <div class="s2-v-divider"></div>
+
+                            <div class="s2-component-name">
+                                <span class="s2-mini-icon">
+                                    <i class="fa-solid fa-border-all"></i>
+                                </span>
+                                Penutup
+                            </div>
+
+                            <select class="form-select" id="s2_pta_status">
+                                <option value="Tanpa Penutup">Tanpa Penutup</option>
+                                <option value="Tanpa Atap" hidden>Tanpa Atap (T0)</option>
+                                <option value="Rangka Keliling" hidden>Rangka Keliling (T1)</option>
+                                <option value="Rangka + Tulangan" hidden>Rangka + Tulangan (T2)</option>
+                                <option value="Papan Full">Papan Full</option>
+                                <option value="Papan Setengah">Papan Setengah</option>
+                                <option value="Tripleks">Tripleks</option>
+                            </select>
+
+                            <select class="form-select" id="s2_pta_arah">
+                                <option value="Horizontal">Horizontal</option>
+                                <option value="Vertikal">Vertikal</option>
+                            </select>
+
+                            <select class="form-select" id="s2_pta_material">
+                                <option value="">Pilih Material...</option>
+                                @if(isset($penutupMaterials) && count($penutupMaterials) > 0)
+                                    @foreach($penutupMaterials as $mat)
+                                        @php $matType = (stripos($mat->component, 'triplek') !== false) ? 'Triplek' : 'Papan'; @endphp
+                                        <option value="{{ $mat->code ?? $mat->id }}" data-type="{{ $matType }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ $mat->component }} - {{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
+                                    @endforeach
+                                @endif
+                            </select>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+            </div>
+        </div>
+
         <!-- Inner Carton Box Section -->
         @php
             $savedInnerBoxes = json_decode($calculation->inner_carton_boxes ?? '[]', true);
@@ -2384,369 +2772,6 @@
             window.SAVED_INNER_BOXES = @json($savedInnerBoxes);
         </script>
 
-        <!-- Dimensi Card (Full Width) -->
-        <div class="row mb-3">
-            <div class="col-12">
-                <section class="s2-panel s2-dimension">
-                <div class="s2-panel-head" data-toggle-panel="dimensi">
-                    <span class="s2-panel-number">1</span>
-
-                    <span class="s2-panel-icon">
-                        <i class="fa-solid fa-ruler-combined"></i>
-                    </span>
-
-                    <h6 class="s2-panel-title">Dimensi</h6>
-                    <span class="s2-panel-toggle"><i class="fa-solid fa-chevron-up"></i></span>
-                </div>
-
-                <div class="s2-panel-body">
-                    <div class="d-flex align-items-center gap-4 w-100">
-
-                        <div class="s2-compact-field flex-fill">
-                            <label class="s2-compact-label" for="s2_length">
-                                <span class="s2-compact-icon">
-                                    <i class="fa-solid fa-arrows-left-right"></i>
-                                </span>
-                                Panjang
-                            </label>
-
-                            <input
-                                type="number"
-                                class="form-control"
-                                id="s2_length"
-                                placeholder="0"
-                            >
-
-                            <span class="s2-unit">mm</span>
-                        </div>
-
-                        <div class="s2-compact-field flex-fill">
-                            <label class="s2-compact-label" for="s2_width">
-                                <span class="s2-compact-icon">
-                                    <i class="fa-solid fa-ruler-horizontal"></i>
-                                </span>
-                                Lebar
-                            </label>
-
-                            <input
-                                type="number"
-                                class="form-control"
-                                id="s2_width"
-                                placeholder="0"
-                            >
-
-                            <span class="s2-unit">mm</span>
-                        </div>
-
-                        <div class="s2-compact-field flex-fill">
-                            <label class="s2-compact-label" for="s2_height">
-                                <span class="s2-compact-icon">
-                                    <i class="fa-solid fa-arrows-up-down"></i>
-                                </span>
-                                Tinggi
-                            </label>
-
-                            <input
-                                type="number"
-                                class="form-control"
-                                id="s2_height"
-                                placeholder="0"
-                            >
-
-                            <span class="s2-unit">mm</span>
-                        </div>
-
-                    </div>
-                </div>
-            </section>
-            </div>
-        </div>
-
-        <!-- Baris 1 -->
-        <div class="row">
-            <div class="col-12">
-            <!-- Konfigurasi Area Bawah -->
-            <section class="s2-panel s2-bottom">
-                <div class="s2-panel-head" data-toggle-panel="area-bawah">
-                    <span class="s2-panel-number">2</span>
-
-                    <span class="s2-panel-icon">
-                        <i class="fa-solid fa-sliders"></i>
-                    </span>
-
-                    <h6 class="s2-panel-title">Konfigurasi Area Bawah</h6>
-                    <span class="s2-panel-toggle"><i class="fa-solid fa-chevron-up"></i></span>
-                </div>
-
-                <div class="s2-panel-body">
-                    <div class="s2-component-table">
-
-                        <div class="s2-component-head">
-                            <span>Keterangan</span>
-                            <span>Nilai</span>
-                            <div></div>
-                            <span>Komponen</span>
-                            <span>Penggunaan</span>
-                            <span>Arah Pemasangan</span>
-                            <span>Material</span>
-                        </div>
-
-                        @php
-                            $balokMaterials = \Illuminate\Support\Facades\DB::table('packing_material_prices')
-                                                ->where('component', 'LIKE', '%Balok%')
-                                                ->get();
-
-                            $penyanggahMaterials = \Illuminate\Support\Facades\DB::table('packing_material_prices')
-                                                ->where(function($q) {
-                                                    $q->where('component', 'LIKE', '%Balok%')
-                                                      ->orWhere('component', 'LIKE', '%Papan%');
-                                                })
-                                                ->get();
-                            
-                            $penutupMaterials = \Illuminate\Support\Facades\DB::table('packing_material_prices')
-                                                ->where(function($q) {
-                                                    $q->where('component', 'LIKE', '%Papan%')
-                                                      ->orWhere('component', 'LIKE', '%Triplek%');
-                                                })
-                                                ->get();
-                        @endphp
-
-                        <!-- Penyanggah -->
-                        <div class="s2-component-row">
-                            <div class="s2-component-name" style="font-size: 0.65rem;">
-                                Jarak Penyanggah Bawah
-                            </div>
-                            <div class="d-flex align-items-center gap-1">
-                                <input type="number" class="form-control" id="s2_jarak_bawah" value="300" placeholder="0">
-                                <span class="s2-unit" style="font-size: 0.6rem;">mm</span>
-                            </div>
-
-                            <div class="s2-v-divider"></div>
-
-                            <div class="s2-component-name">
-                                <span class="s2-mini-icon">
-                                    <i class="fa-solid fa-grip-lines"></i>
-                                </span>
-                                Penyanggah
-                            </div>
-
-                            <select class="form-select" id="s2_pb_status">
-                                <option value="Include">Include</option>
-                                <option value="Exclude">Exclude</option>
-                            </select>
-
-                            <!-- Penyanggah Bawah arah -->
-                            <select class="form-select" id="s2_pb_arah" disabled>
-                                <option value="Vertikal" selected>Vertikal</option>
-                            </select>
-
-                            <select class="form-select" id="s2_pb_material">
-                                <option value="">Pilih Material...</option>
-                                @if(isset($penyanggahMaterials) && count($penyanggahMaterials) > 0)
-                                    @foreach($penyanggahMaterials as $mat)
-                                        <option value="{{ $mat->code ?? $mat->id }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
-                                    @endforeach
-                                @endif
-                            </select>
-                        </div>
-
-                        <!-- Penutup -->
-                        <div class="s2-component-row">
-                            <div class="s2-component-name" style="font-size: 0.65rem;">
-                                Celah Bawah
-                            </div>
-                            <div class="d-flex align-items-center gap-1">
-                                <input type="number" class="form-control" id="s2_gap_bawah" placeholder="0">
-                                <span class="s2-unit" style="font-size: 0.6rem;">mm</span>
-                            </div>
-
-                            <div class="s2-v-divider"></div>
-
-                            <div class="s2-component-name">
-                                <span class="s2-mini-icon">
-                                    <i class="fa-solid fa-border-all"></i>
-                                </span>
-                                Penutup
-                            </div>
-
-                            <select class="form-select" id="s2_ptb_status">
-                                <option value="Tanpa Penutup">Tanpa Penutup</option>
-                                <option value="Papan Full">Papan Full</option>
-                                <option value="Papan Setengah">Papan Setengah</option>
-                                <option value="Tripleks">Tripleks</option>
-                            </select>
-
-                            <select class="form-select" id="s2_ptb_arah">
-                                <option value="Horizontal">Horizontal</option>
-                                <option value="Vertikal">Vertikal</option>
-                            </select>
-
-                            <select class="form-select" id="s2_ptb_material">
-                                <option value="">Pilih Material...</option>
-                                @if(isset($penutupMaterials) && count($penutupMaterials) > 0)
-                                    @foreach($penutupMaterials as $mat)
-                                        @php $matType = (stripos($mat->component, 'triplek') !== false) ? 'Triplek' : 'Papan'; @endphp
-                                        <option value="{{ $mat->code ?? $mat->id }}" data-type="{{ $matType }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
-                                    @endforeach
-                                @endif
-                            </select>
-                        </div>
-
-                        <!-- Kaki Balok -->
-                        <div class="s2-component-row">
-                            <div></div>
-                            <div></div>
-                            <div class="s2-v-divider"></div>
-
-                            <div class="s2-component-name">
-                                <span class="s2-mini-icon">
-                                    <i class="fa-solid fa-grip-lines-vertical"></i>
-                                </span>
-                                Kaki Balok
-                            </div>
-
-                            <select class="form-select" id="s2_kb_status">
-                                <option value="Include">Include</option>
-                                <option value="Exclude">Exclude</option>
-                            </select>
-
-                            <select class="form-select" id="s2_kb_arah">
-                                <option value="Vertikal">Vertikal</option>
-                                <option value="Horizontal">Horizontal</option>
-                            </select>
-
-                            <select class="form-select" id="s2_kb_material">
-                                <option value="">Pilih Material...</option>
-                                @if(isset($balokMaterials) && count($balokMaterials) > 0)
-                                    @foreach($balokMaterials as $mat)
-                                        <option value="{{ $mat->code ?? $mat->id }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
-                                    @endforeach
-                                @endif
-                            </select>
-                        </div>
-
-                    </div>
-                </div>
-            </section>
-            </div>
-        </div>
-
-        <!-- Baris 2 -->
-        <div class="row">
-            <div class="col-12">
-            <!-- Konfigurasi Area Atas -->
-            <section class="s2-panel s2-top">
-                <div class="s2-panel-head" data-toggle-panel="area-atas">
-                    <span class="s2-panel-number">3</span>
-
-                    <span class="s2-panel-icon">
-                        <i class="fa-solid fa-sliders"></i>
-                    </span>
-
-                    <h6 class="s2-panel-title">Konfigurasi Area Atas</h6>
-                    <span class="s2-panel-toggle"><i class="fa-solid fa-chevron-up"></i></span>
-                </div>
-
-                <div class="s2-panel-body">
-                    <div class="s2-component-table">
-
-                        <div class="s2-component-head">
-                            <span>Keterangan</span>
-                            <span>Nilai</span>
-                            <div></div>
-                            <span>Komponen</span>
-                            <span>Penggunaan</span>
-                            <span>Arah Pemasangan</span>
-                            <span>Material</span>
-                        </div>
-
-                        <!-- Penyanggah -->
-                        <div class="s2-component-row">
-                            <div class="s2-component-name" style="font-size: 0.65rem;">
-                                Jarak Penyanggah Atas
-                            </div>
-                            <div class="d-flex align-items-center gap-1">
-                                <input type="number" class="form-control" id="s2_jarak_atas" value="300" placeholder="0">
-                                <span class="s2-unit" style="font-size: 0.6rem;">mm</span>
-                            </div>
-
-                            <div class="s2-v-divider"></div>
-
-                            <div class="s2-component-name">
-                                <span class="s2-mini-icon">
-                                    <i class="fa-solid fa-grip-lines"></i>
-                                </span>
-                                Penyanggah
-                            </div>
-
-                            <select class="form-select" id="s2_pa_status">
-                                <option value="Include">Include</option>
-                                <option value="Exclude">Exclude</option>
-                            </select>
-
-                            <!-- Penyanggah Atas arah -->
-                            <select class="form-select" id="s2_pa_arah">
-                                <option value="Horizontal">Horizontal</option>
-                                <option value="Vertikal">Vertikal</option>
-                            </select>
-
-                            <select class="form-select" id="s2_pa_material">
-                                <option value="">Pilih Material...</option>
-                                @if(isset($penyanggahMaterials) && count($penyanggahMaterials) > 0)
-                                    @foreach($penyanggahMaterials as $mat)
-                                        <option value="{{ $mat->code ?? $mat->id }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
-                                    @endforeach
-                                @endif
-                            </select>
-                        </div>
-
-                        <!-- Penutup -->
-                        <div class="s2-component-row">
-                            <div class="s2-component-name" style="font-size: 0.65rem;">
-                                Celah Atas
-                            </div>
-                            <div class="d-flex align-items-center gap-1">
-                                <input type="number" class="form-control" id="s2_gap_atas" placeholder="0">
-                                <span class="s2-unit" style="font-size: 0.6rem;">mm</span>
-                            </div>
-
-                            <div class="s2-v-divider"></div>
-
-                            <div class="s2-component-name">
-                                <span class="s2-mini-icon">
-                                    <i class="fa-solid fa-border-all"></i>
-                                </span>
-                                Penutup
-                            </div>
-
-                            <select class="form-select" id="s2_pta_status">
-                                <option value="Tanpa Penutup">Tanpa Penutup</option>
-                                <option value="Papan Full">Papan Full</option>
-                                <option value="Papan Setengah">Papan Setengah</option>
-                                <option value="Tripleks">Tripleks</option>
-                            </select>
-
-                            <select class="form-select" id="s2_pta_arah">
-                                <option value="Horizontal">Horizontal</option>
-                                <option value="Vertikal">Vertikal</option>
-                            </select>
-
-                            <select class="form-select" id="s2_pta_material">
-                                <option value="">Pilih Material...</option>
-                                @if(isset($penutupMaterials) && count($penutupMaterials) > 0)
-                                    @foreach($penutupMaterials as $mat)
-                                        @php $matType = (stripos($mat->component, 'triplek') !== false) ? 'Triplek' : 'Papan'; @endphp
-                                        <option value="{{ $mat->code ?? $mat->id }}" data-type="{{ $matType }}" data-wood-type="{{ $mat->material_type ?? '' }}">{{ ucwords(strtolower($mat->material_type ?? '')) }} - {{ (float)$mat->thickness }}x{{ (float)$mat->width }}</option>
-                                    @endforeach
-                                @endif
-                            </select>
-                        </div>
-
-                    </div>
-                </div>
-            </section>
-            </div>
-        </div>
 
         <div class="row">
             <div class="col-12">
@@ -3212,7 +3237,7 @@
             // 1. Box Kayu: Papan -> Atas & Bawah otomatis Papan Full. Triplek -> Atas & Bawah otomatis Tripleks.
             // 2. Palet Kayu: Panel Atas disembunyikan sepenuhnya (Exclude). Bawah bisa Papan Full/Setengah atau Tripleks.
             // 3. Peti Kayu: Triplek di Step 2 didisable (hanya Papan). Atas & Bawah otomatis Papan Setengah.
-            // 4. Kerangka Kayu: Panel Atas TAMPIL namun Penutup Atas dikunci ke "Tanpa Penutup". Bawah bisa Papan Full/Setengah atau Tripleks.
+            // 4. Kerangka Kayu: top construction and side reinforcement are independent.
             // ==========================================
             
             // 1. Show/Hide Konfigurasi Atas
@@ -3228,7 +3253,7 @@
                 }
             } else {
                 if (topPanel) topPanel.style.display = '';
-                if (s2_pa_status && s2_pa_status.value === 'Exclude') {
+                if (packingValue !== 'Kerangka' && s2_pa_status && s2_pa_status.value === 'Exclude') {
                     s2_pa_status.value = 'Include';
                     s2_pa_status.dispatchEvent(new Event('change'));
                 }
@@ -3248,7 +3273,7 @@
                 setSelectState(s2_ptb_status, ['Papan Setengah'], 'Papan Setengah');
             } else if (packingValue === 'Palet' || packingValue === 'Kerangka') {
                 if (packingValue === 'Kerangka') {
-                    setSelectState(s2_pta_status, ['Tanpa Penutup'], 'Tanpa Penutup');
+                    setSelectState(s2_pta_status, ['Tanpa Penutup', 'Tanpa Atap', 'Rangka Keliling', 'Rangka + Tulangan', 'Papan Full'], null);
                 }
                 if (coverValue === 'Papan') {
                     setSelectState(s2_ptb_status, ['Papan Full', 'Papan Setengah'], null);
@@ -3258,6 +3283,7 @@
             }
 
             const packingText = document.getElementById('selectedPackingTypeText');
+            updateKerangkaArea();
             const coverText = document.getElementById('selectedCoverMaterialText');
             const descriptionText = document.getElementById('selectedPackingDescription');
 
@@ -3714,6 +3740,97 @@
             setVal('s2_pta_arah', initialData.top?.cover?.direction);
             setVal('s2_pta_material', initialData.top?.cover?.material);
 
+        function updateKerangkaArea() {
+            const isFrame = document.querySelector('#packingTypeStep input[name="packing_type"]:checked')?.value === 'Kerangka';
+            ['kerangka-bottom-options', 'kerangka-top-options'].forEach(id => {
+                document.getElementById(id).hidden = !isFrame;
+            });
+            const el = id => document.getElementById(id);
+            const base = el('s2_kb_status').value === 'Include' ? 'B2'
+                : el('s2_ptb_status').value !== 'Tanpa Penutup' ? 'B1' : 'B0';
+            const topCover = ['Papan Full', 'Papan Setengah', 'Tripleks'].includes(el('s2_pta_status').value);
+            const row = (id, visible) => {
+                el(id).closest('.s2-component-row').style.display = visible ? '' : 'none';
+            };
+            row('s2_pb_status', !isFrame || base === 'B2');
+            row('s2_ptb_status', !isFrame || base !== 'B0');
+            row('s2_kb_status', !isFrame || base === 'B2');
+            row('s2_pta_status', !isFrame || topCover);
+            // Presets own these choices; keep the existing fields for persistence.
+            ['s2_kb_status', 's2_pta_status'].forEach(id => {
+                el(id).style.visibility = isFrame ? 'hidden' : '';
+                el(id).tabIndex = isFrame ? -1 : 0;
+            });
+            const label = (id, text, index = 1) => {
+                const names = el(id).closest('.s2-component-row').querySelectorAll('.s2-component-name');
+                const target = names[index] || names[0];
+                if (!target.dataset.originalLabel) target.dataset.originalLabel = target.innerHTML;
+                if (isFrame) target.textContent = text;
+                else target.innerHTML = target.dataset.originalLabel;
+            };
+            label('s2_pb_status', 'Pengikat bawah pallet');
+            label('s2_jarak_bawah', 'Jarak pengikat bawah', 0);
+            label('s2_ptb_status', 'Papan alas');
+            label('s2_kb_status', 'Penyangga pallet berdiri');
+            label('s2_pa_status', 'Siku / rangka dan tulangan');
+            label('s2_jarak_atas', 'Jarak tulangan', 0);
+            label('s2_pta_status', 'Penutup papan atas');
+            Array.from(el('s2_pa_status').options).forEach(option => {
+                option.textContent = isFrame
+                    ? (option.value === 'Include' ? 'Tulangan aktif' : 'Tanpa tulangan')
+                    : option.value;
+            });
+            el('s2_pa_material').setAttribute('aria-label', isFrame ? 'Material kayu atau papan untuk siku dan rangka' : 'Material penyanggah atas');
+            const gap = el('s2_gap_atas').closest('.d-flex');
+            gap.style.visibility = isFrame ? 'hidden' : '';
+            const gapLabel = el('s2_gap_atas').closest('.s2-component-row').querySelector('.s2-component-name');
+            gapLabel.style.visibility = isFrame ? 'hidden' : '';
+            document.querySelector('.s2-bottom .s2-component-head').style.display = isFrame && base === 'B0' ? 'none' : '';
+        }
+
+        const basePreset = document.getElementById('kerangka-base-preset');
+        const topPreset = document.getElementById('kerangka-top-preset');
+        const field = id => document.getElementById(id);
+        let applyingPreset = false;
+        const syncKerangkaPresets = () => {
+            if (applyingPreset) return;
+            basePreset.value = field('s2_kb_status').value === 'Include' ? 'B2'
+                : field('s2_ptb_status').value !== 'Tanpa Penutup' ? 'B1' : 'B0';
+            const support = field('s2_pa_status').value === 'Include';
+            const cross = Number(field(field('s2_pa_arah').value === 'Horizontal' ? 's2_width' : 's2_length').value);
+            const spacing = Number(field('s2_jarak_atas').value);
+            const topMode = field('s2_pta_status').value;
+            topPreset.value = ({ 'Tanpa Atap': 'T0', 'Rangka Keliling': 'T1', 'Rangka + Tulangan': 'T2' })[topMode]
+                || (topMode !== 'Tanpa Penutup' ? 'T3' : !support ? 'T0' : spacing > 0 && cross > spacing ? 'T2' : 'T1');
+            updateKerangkaArea();
+        };
+        const assign = (id, value) => {
+            field(id).value = value;
+            field(id).dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        basePreset.addEventListener('change', () => {
+            applyingPreset = true;
+            const type = basePreset.value;
+            assign('s2_kb_status', type === 'B2' ? 'Include' : 'Exclude');
+            assign('s2_pb_status', type === 'B2' ? 'Include' : 'Exclude');
+            assign('s2_ptb_status', type === 'B0' ? 'Tanpa Penutup' : 'Papan Full');
+            if (type === 'B2') assign('s2_kb_arah', 'Horizontal');
+            assign('s2_ptb_arah', 'Vertikal');
+            applyingPreset = false;
+            syncKerangkaPresets();
+        });
+        topPreset.addEventListener('change', () => {
+            applyingPreset = true;
+            const type = topPreset.value;
+            assign('s2_pta_status', ({ T0: 'Tanpa Atap', T1: 'Rangka Keliling', T2: 'Rangka + Tulangan', T3: 'Papan Full' })[type]);
+            if (type === 'T2') assign('s2_pa_status', 'Include');
+            if (type === 'T2' && Number(field('s2_jarak_atas').value) <= 0) assign('s2_jarak_atas', 300);
+            applyingPreset = false;
+            syncKerangkaPresets();
+        });
+        modalElement?.addEventListener('change', syncKerangkaPresets);
+        modalElement?.addEventListener('input', syncKerangkaPresets);
+        syncKerangkaPresets();
         setStep(1);
     });
     
@@ -4225,7 +4342,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     materialSelect.value = currentVal;
                 }
                 
-                if (status === 'Tanpa Penutup') {
+                if (['Tanpa Penutup', 'Tanpa Atap', 'Rangka Keliling', 'Rangka + Tulangan'].includes(status)) {
                     materialSelect.value = "";
                     materialSelect.disabled = true;
                 } else {
