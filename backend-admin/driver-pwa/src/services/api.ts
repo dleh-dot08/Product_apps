@@ -1,5 +1,8 @@
 import axios from 'axios';
 
+// Build marker: refresh the PWA precache when the API task-assignment flow changes.
+const DRIVER_PWA_API_BUILD = '2026-12-14-task-assignment-v2';
+
 // Base URL mengarah ke API Laravel
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || `${window.location.origin}/api`;
 const API_KEY = import.meta.env.VITE_API_KEY || 'cHJvZHVjdF9hcHBzX2FwaV9yb3V0ZXJfMjAyNg==';
@@ -9,6 +12,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
+    'X-Driver-PWA-Build': DRIVER_PWA_API_BUILD,
     'X-API-Key': API_KEY, // Header wajib untuk middleware api.router.key Laravel
   },
 });
