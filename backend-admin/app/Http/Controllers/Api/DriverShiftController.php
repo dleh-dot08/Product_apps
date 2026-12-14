@@ -250,7 +250,20 @@ class DriverShiftController extends Controller
         $user = $request->user();
 
         $shifts = Shift::with(['vehicle:id,plate_number,name', 'pickupTasks.attachments', 'deliveryAssignments.attachments', 'deliveryAssignments.salesOrder'])
-            ->where('driver_id', $user->id)
+            ->where(function ($query) use ($user) {
+                // A shift can belong to the co-driver through its assigned tasks.
+                // Previously reports only returned shifts where the user was the
+                // primary driver, causing an empty report for co-drivers.
+                $query->where('driver_id', $user->id)
+                    ->orWhereHas('pickupTasks', function ($taskQuery) use ($user) {
+                        $taskQuery->where('driver_id', $user->id)
+                            ->orWhere('co_driver_id', $user->id);
+                    })
+                    ->orWhereHas('deliveryAssignments', function ($taskQuery) use ($user) {
+                        $taskQuery->where('driver_id', $user->id)
+                            ->orWhere('co_driver_id', $user->id);
+                    });
+            })
             ->orderByDesc('created_at')
             ->limit(50)
             ->get();
