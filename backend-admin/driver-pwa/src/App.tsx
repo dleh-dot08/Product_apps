@@ -143,8 +143,52 @@ const GlobalLocationTracker: React.FC = () => {
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const token = localStorage.getItem('driver_token');
-  if (!token) {
+  const [checkingSession, setCheckingSession] = useState(Boolean(token));
+  const [sessionValid, setSessionValid] = useState(!token);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!token) {
+      setCheckingSession(false);
+      setSessionValid(false);
+      return () => { active = false; };
+    }
+
+    // Reuse the existing token. Refresh the cached user profile on startup
+    // instead of forcing a new login for every PWA session.
+    api.get('/user')
+      .then((response) => {
+        if (!active) return;
+        const user = response.data?.data || response.data?.user || response.data;
+        if (user && typeof user === 'object') {
+          localStorage.setItem('driver_user', JSON.stringify(user));
+        }
+        setSessionValid(true);
+      })
+      .catch((error: any) => {
+        if (!active) return;
+        if (error.response?.status === 401) {
+          localStorage.removeItem('driver_token');
+          localStorage.removeItem('driver_user');
+          setSessionValid(false);
+        } else {
+          // Keep the cached token during temporary network/API outages.
+          setSessionValid(true);
+        }
+      })
+      .finally(() => {
+        if (active) setCheckingSession(false);
+      });
+
+    return () => { active = false; };
+  }, [token]);
+
+  if (!token || (!checkingSession && !sessionValid)) {
     return <Navigate to="/login" replace />;
+  }
+  if (checkingSession) {
+    return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>Memeriksa sesi...</div>;
   }
   return <>{children}</>;
 };
