@@ -41,7 +41,16 @@ class PickupTaskController extends Controller
             ->when(!$request->boolean('show_all'), function ($q) use ($user) {
                 $q->where(function ($sub) use ($user) {
                     $sub->where('pickup_tasks.driver_id', $user->id)
-                        ->orWhere('pickup_tasks.co_driver_id', $user->id);
+                        ->orWhere('pickup_tasks.co_driver_id', $user->id)
+                        ->orWhereExists(function ($manifestQuery) use ($user) {
+                            $manifestQuery->select(DB::raw(1))
+                                ->from('task_manifests')
+                                ->whereColumn('task_manifests.id', 'pickup_tasks.manifest_id')
+                                ->where(function ($manifestUser) use ($user) {
+                                    $manifestUser->where('task_manifests.driver_id', $user->id)
+                                        ->orWhere('task_manifests.co_driver_id', $user->id);
+                                });
+                        });
                 });
             })
             ->leftJoin('vehicles', 'pickup_tasks.vehicle_id', '=', 'vehicles.id')
@@ -87,7 +96,16 @@ class PickupTaskController extends Controller
             ->when(!$request->boolean('show_all'), function ($q) use ($user) {
                 $q->where(function ($sub) use ($user) {
                     $sub->where('delivery_assignments.driver_id', $user->id)
-                        ->orWhere('delivery_assignments.co_driver_id', $user->id);
+                        ->orWhere('delivery_assignments.co_driver_id', $user->id)
+                        ->orWhereExists(function ($manifestQuery) use ($user) {
+                            $manifestQuery->select(DB::raw(1))
+                                ->from('task_manifests')
+                                ->whereColumn('task_manifests.id', 'delivery_assignments.manifest_id')
+                                ->where(function ($manifestUser) use ($user) {
+                                    $manifestUser->where('task_manifests.driver_id', $user->id)
+                                        ->orWhere('task_manifests.co_driver_id', $user->id);
+                                });
+                        });
                 });
             })
             ->join('sales_orders', 'delivery_assignments.sales_order_id', '=', 'sales_orders.id')
@@ -131,6 +149,15 @@ class PickupTaskController extends Controller
                   ->orWhere('pickup_tasks.co_driver_id', $user->id)
                   ->orWhereExists(function ($query) use ($user) {
                       $query->select(DB::raw(1))
+                            ->from('task_manifests')
+                            ->whereColumn('task_manifests.id', 'pickup_tasks.manifest_id')
+                            ->where(function ($sub) use ($user) {
+                                $sub->where('task_manifests.driver_id', $user->id)
+                                    ->orWhere('task_manifests.co_driver_id', $user->id);
+                            });
+                  })
+                  ->orWhereExists(function ($query) use ($user) {
+                      $query->select(DB::raw(1))
                             ->from('tasks_manifest_history')
                             ->join('task_manifests', 'tasks_manifest_history.manifest_id', '=', 'task_manifests.id')
                             ->whereColumn('tasks_manifest_history.task_id', 'pickup_tasks.id')
@@ -144,6 +171,15 @@ class PickupTaskController extends Controller
             $deliveries->where(function ($q) use ($user) {
                 $q->where('delivery_assignments.driver_id', $user->id)
                   ->orWhere('delivery_assignments.co_driver_id', $user->id)
+                  ->orWhereExists(function ($query) use ($user) {
+                      $query->select(DB::raw(1))
+                            ->from('task_manifests')
+                            ->whereColumn('task_manifests.id', 'delivery_assignments.manifest_id')
+                            ->where(function ($sub) use ($user) {
+                                $sub->where('task_manifests.driver_id', $user->id)
+                                    ->orWhere('task_manifests.co_driver_id', $user->id);
+                            });
+                  })
                   ->orWhereExists(function ($query) use ($user) {
                       $query->select(DB::raw(1))
                             ->from('tasks_manifest_history')
