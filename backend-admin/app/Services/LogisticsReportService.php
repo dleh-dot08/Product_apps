@@ -170,6 +170,7 @@ class LogisticsReportService
                 $soPoData[$ref] = [
                     'ref_no' => $ref,
                     'customer' => $exp->customer_vendor_name ?: '-',
+                    'do_easy' => $exp->do_easy ?: '-',
                     'item_value' => 0,
                     'internal_cost' => 0,
                     'expedition_cost' => 0,
@@ -207,6 +208,7 @@ class LogisticsReportService
                     $soPoData[$ref] = [
                         'ref_no' => $ref,
                         'customer' => $item->customer ?: ($job->customer_name ?: '-'),
+                        'do_easy' => '-',
                         'item_value' => 0,
                         'internal_cost' => 0,
                         'expedition_cost' => 0,
@@ -263,6 +265,7 @@ class LogisticsReportService
                     $soPoData[$ref] = [
                         'ref_no' => $ref,
                         'customer' => $cust,
+                        'do_easy' => $task->do_easy ?: '-',
                         'item_value' => 0,
                         'internal_cost' => 0,
                         'expedition_cost' => 0,
@@ -276,6 +279,10 @@ class LogisticsReportService
                             'packagings' => []
                         ]
                     ];
+                }
+
+                if (($soPoData[$ref]['do_easy'] ?? '-') === '-' && !empty($task->do_easy)) {
+                    $soPoData[$ref]['do_easy'] = $task->do_easy;
                 }
 
                 // Ambil nilai barang dari task items jika ada
@@ -303,6 +310,7 @@ class LogisticsReportService
                 $soPoData[$ref] = [
                     'ref_no' => $ref,
                     'customer' => '-',
+                    'do_easy' => '-',
                     'item_value' => 0,
                     'internal_cost' => (float)$cost,
                     'expedition_cost' => 0,

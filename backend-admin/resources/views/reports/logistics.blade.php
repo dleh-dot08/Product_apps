@@ -572,6 +572,7 @@
                                 <th class="text-center" style="width: 50px;">No.</th>
                                 <th>No. SO/PO</th>
                                 <th>Customer / Vendor</th>
+                                <th>No DO</th>
                                 <th class="text-end">Nilai Barang</th>
                                 <th class="text-end">Biaya Internal</th>
                                 <th class="text-end">Biaya Ekspedisi (3PL)</th>
@@ -592,6 +593,7 @@
                                         </a>
                                     </td>
                                     <td class="fw-semibold">{{ $row['customer'] }}</td>
+                                    <td class="font-monospace small text-muted">{{ $row['do_easy'] ?? '-' }}</td>
                                     <td class="text-end font-monospace">Rp {{ number_format($row['item_value'], 0, ',', '.') }}</td>
                                     <td class="text-end font-monospace">Rp {{ number_format($row['internal_cost'], 0, ',', '.') }}</td>
                                     <td class="text-end font-monospace">Rp {{ number_format($row['expedition_cost'], 0, ',', '.') }}</td>
