@@ -35,6 +35,7 @@ class LogisticsSummarySheet implements FromCollection, WithTitle, WithHeadings, 
         return [
             'Nomor SO',
             'Costumer',
+            'No DO',
             'Biaya Pengiriman Internal',
             'Biaya Expedisi',
             'Biaya Packaging',
@@ -47,6 +48,7 @@ class LogisticsSummarySheet implements FromCollection, WithTitle, WithHeadings, 
         return [
             $row['ref_no'] ?? '-',
             $row['customer'] ?? '-',
+            $row['do_easy'] ?? '-',
             (float)($row['internal_cost'] ?? 0),
             (float)($row['expedition_cost'] ?? 0),
             (float)($row['packaging_cost'] ?? 0),
@@ -57,10 +59,10 @@ class LogisticsSummarySheet implements FromCollection, WithTitle, WithHeadings, 
     public function columnFormats(): array
     {
         return [
-            'C' => '"Rp "#,##0',
             'D' => '"Rp "#,##0',
             'E' => '"Rp "#,##0',
             'F' => '"Rp "#,##0',
+            'G' => '"Rp "#,##0',
         ];
     }
 
