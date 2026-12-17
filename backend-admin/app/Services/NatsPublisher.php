@@ -50,7 +50,7 @@ class NatsPublisher
             $this->write($socket, "PING\r\n");
 
             $response = $this->readUntilPong($socket);
-            if (! str_contains($response, '+PONG') && ! str_contains($response, '+OK')) {
+            if (! $this->isPublishConfirmed($response)) {
                 throw new RuntimeException('NATS tidak mengonfirmasi publish.');
             }
         } finally {
@@ -79,7 +79,7 @@ class NatsPublisher
     private function readUntilPong($socket): string
     {
         $buffer = '';
-        while (! str_contains($buffer, '+PONG')) {
+        while (! preg_match('/(?:^|\r\n)PONG\r\n/', $buffer)) {
             $chunk = fread($socket, 4096);
             if ($chunk === false || $chunk === '') {
                 throw new RuntimeException('NATS tidak mengonfirmasi publish.');
@@ -88,6 +88,11 @@ class NatsPublisher
         }
 
         return $buffer;
+    }
+
+    private function isPublishConfirmed(string $response): bool
+    {
+        return preg_match('/(?:^|\r\n)PONG\r\n/', $response) === 1;
     }
 
     private function write($socket, string $data): void
