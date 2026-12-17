@@ -52,9 +52,7 @@ class DeliveryCostSyncRequestService
 
         $deliveries->each(function (DeliveryAssignment $delivery) use ($request, &$published) {
             try {
-                $event = $this->outbox->enqueueSync($delivery, $request->requestId, false);
-                $this->publisher->publish($event->subject, json_encode($event->payload, JSON_THROW_ON_ERROR));
-                $event->update(['status' => 'published', 'published_at' => now(), 'last_error' => null]);
+                $this->publishDelivery($delivery, $request);
                 $published++;
             } catch (Throwable $exception) {
                 Log::warning('NATS delivery-cost sync delivery skipped.', [
@@ -88,6 +86,34 @@ class DeliveryCostSyncRequestService
                 'expedition_cost' => (float) ($row['expedition_cost'] ?? $expedition->cost_amount),
                 'packaging_cost' => (float) ($row['packaging_cost'] ?? 0),
                 'total_logistics_cost' => (float) ($row['total_logistics_cost'] ?? $expedition->cost_amount),
+                'currency' => 'IDR',
+            ],
+        ];
+
+        $this->publisher->publish((string) config('services.nats.production_subject'), json_encode($payload, JSON_THROW_ON_ERROR));
+    }
+
+    private function publishDelivery(DeliveryAssignment $delivery, DeliveryCostSyncRequest $request): void
+    {
+        $delivery->loadMissing('salesOrder');
+        $row = $this->reportRow($delivery->salesOrder?->so_number, $request);
+        $updatedAt = $delivery->updated_at->utc()->toIso8601String();
+        $payload = [
+            'event_id' => "delivery-cost:{$delivery->do_easy}:{$updatedAt}",
+            'event' => 'delivery_order.cost.updated',
+            'version' => 1,
+            'source' => 'driver-app',
+            'occurred_at' => $updatedAt,
+            'data' => [
+                'no_do' => $delivery->do_easy,
+                'delivery_order_id' => (string) $delivery->id,
+                'so_number' => $delivery->salesOrder?->so_number,
+                'status' => ($row['status'] ?? '') === 'Terkirim' ? 'completed' : ($row['status'] ?? $delivery->status),
+                'item_value' => (float) ($row['item_value'] ?? 0),
+                'internal_cost' => (float) ($row['internal_cost'] ?? 0),
+                'expedition_cost' => (float) ($row['expedition_cost'] ?? 0),
+                'packaging_cost' => (float) ($row['packaging_cost'] ?? 0),
+                'total_logistics_cost' => (float) ($row['total_logistics_cost'] ?? 0),
                 'currency' => 'IDR',
             ],
         ];

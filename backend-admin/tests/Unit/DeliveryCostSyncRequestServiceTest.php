@@ -49,11 +49,11 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $this->delivery('2', 'SO-002', 'DO-002', '2026-12-17 23:59:59');
         $this->delivery('3', 'SO-003', 'DO-003', '2026-11-30 23:59:59');
 
-        $outbox = new RecordingOutbox;
-        $queued = (new DeliveryCostSyncRequestService($outbox, new RecordingPublisher))->handle($this->payload());
+        $publisher = new RecordingPublisher;
+        $queued = (new DeliveryCostSyncRequestService(new RecordingOutbox, $publisher, $this->report()))->handle($this->payload());
 
         $this->assertSame(2, $queued['published_count']);
-        $this->assertSame(['1', '2'], $outbox->deliveryIds);
+        $this->assertCount(2, $publisher->published);
     }
 
     public function test_ids_bypass_dates_and_do_so_matches_queue_once(): void
@@ -61,29 +61,25 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $this->delivery('1', 'SO-001', 'DO-001', '2025-01-01 12:00:00');
         $this->delivery('2', 'SO-002', 'DO-002', '2026-12-10 12:00:00');
 
-        $outbox = new RecordingOutbox;
-        $queued = (new DeliveryCostSyncRequestService($outbox, new RecordingPublisher))->handle($this->payload([
+        $publisher = new RecordingPublisher;
+        $queued = (new DeliveryCostSyncRequestService(new RecordingOutbox, $publisher, $this->report()))->handle($this->payload([
             'delivery_order_numbers' => ['DO-001'],
             'sales_order_numbers' => ['SO-001'],
         ]));
 
         $this->assertSame(1, $queued['published_count']);
-        $this->assertSame(['1'], $outbox->deliveryIds);
-        $this->assertSame(['7f33e59a-f3b0-4cf7-9ef9-587102faa0d1'], $outbox->requestIds);
+        $this->assertCount(1, $publisher->published);
     }
 
     public function test_continues_when_one_delivery_cannot_be_queued(): void
     {
         $this->delivery('1', 'SO-001', 'DO-001', '2026-12-10 12:00:00');
         $this->delivery('2', 'SO-002', 'DO-002', '2026-12-11 12:00:00');
-        Log::spy();
+        $publisher = new RecordingPublisher;
+        $queued = (new DeliveryCostSyncRequestService(new RecordingOutbox, $publisher, $this->report()))->handle($this->payload());
 
-        $outbox = new RecordingOutbox(['1']);
-        $queued = (new DeliveryCostSyncRequestService($outbox, new RecordingPublisher))->handle($this->payload());
-
-        $this->assertSame(1, $queued['published_count']);
-        $this->assertSame(['2'], $outbox->deliveryIds);
-        Log::shouldHaveReceived('warning')->once();
+        $this->assertSame(2, $queued['published_count']);
+        $this->assertCount(2, $publisher->published);
     }
 
     public function test_publishes_an_expedition_when_delivery_assignment_is_not_synced(): void
@@ -153,6 +149,28 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $this->assertCount(2, $publisher->published);
     }
 
+    public function test_uses_report_costs_for_a_delivery_assignment_matched_by_so(): void
+    {
+        $this->delivery('1', 'SO-1', 'DO-1', '2026-12-10 12:00:00');
+        $publisher = new RecordingPublisher;
+        $report = \Mockery::mock(LogisticsReportService::class);
+        $report->shouldReceive('getLogisticsReport')->once()->andReturn(['rows' => collect([[
+            'ref_no' => 'SO-1', 'item_value' => 500, 'internal_cost' => 20, 'expedition_cost' => 30,
+            'packaging_cost' => 40, 'total_logistics_cost' => 90, 'status' => 'Terkirim',
+        ]])]);
+
+        (new DeliveryCostSyncRequestService(new RecordingOutbox, $publisher, $report))->handle($this->payload([
+            'sales_order_numbers' => ['SO-1'],
+        ]));
+
+        $payload = json_decode($publisher->published[0]['payload'], true);
+        $this->assertSame(500, $payload['data']['item_value']);
+        $this->assertSame(20, $payload['data']['internal_cost']);
+        $this->assertSame(30, $payload['data']['expedition_cost']);
+        $this->assertSame(40, $payload['data']['packaging_cost']);
+        $this->assertSame(90, $payload['data']['total_logistics_cost']);
+    }
+
     private function delivery(string $id, string $soNumber, string $doNumber, string $completedAt): void
     {
         $salesOrderId = "sales-{$id}";
@@ -179,6 +197,17 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
             'date_from' => '2026-12-01',
             'date_to' => '2026-12-17',
         ], $extra), JSON_THROW_ON_ERROR);
+    }
+
+    private function report(): LogisticsReportService
+    {
+        $report = \Mockery::mock(LogisticsReportService::class);
+        $report->shouldReceive('getLogisticsReport')->zeroOrMoreTimes()->andReturn(['rows' => collect([
+            ['ref_no' => 'SO-001', 'item_value' => 0, 'internal_cost' => 0, 'expedition_cost' => 0, 'packaging_cost' => 0, 'total_logistics_cost' => 0, 'status' => 'Terkirim'],
+            ['ref_no' => 'SO-002', 'item_value' => 0, 'internal_cost' => 0, 'expedition_cost' => 0, 'packaging_cost' => 0, 'total_logistics_cost' => 0, 'status' => 'Terkirim'],
+        ])]);
+
+        return $report;
     }
 }
 

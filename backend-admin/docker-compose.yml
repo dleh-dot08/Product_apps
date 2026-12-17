@@ -13,6 +13,18 @@ services:
     networks:
       - postgres_database
 
+  nats-delivery-cost-sync:
+    image: ghcr.io/${GHCR_USERNAME}/driver-app:${IMAGE_TAG:-latest}
+    command: php artisan nats:delivery-cost-sync
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./storage:/var/www/html/storage
+      - ./bootstrap/cache:/var/www/html/bootstrap/cache
+    networks:
+      - postgres_database
+
 networks:
   postgres_database:
     external: true
