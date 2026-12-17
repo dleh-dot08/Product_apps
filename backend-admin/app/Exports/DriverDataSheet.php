@@ -56,8 +56,23 @@ class DriverDataSheet implements FromCollection, WithTitle, WithHeadings, WithMa
         static $no = 1;
 
         $driverName = $shift->driver->full_name ?? $shift->driver->name ?? 'Belum Ditentukan';
-        $vehicleName = $shift->vehicle->name ?? '-';
-        $plateNumber = $shift->vehicle->plate_number ?? '-';
+        $resolvedVehicle = $shift->vehicle;
+        foreach ($shift->pickupTasks as $p) {
+            if ($p->manifest && $p->manifest->vehicle) {
+                $resolvedVehicle = $p->manifest->vehicle;
+                break;
+            }
+        }
+        if (!$resolvedVehicle || $resolvedVehicle->is($shift->vehicle)) {
+            foreach ($shift->deliveryAssignments as $d) {
+                if ($d->manifest && $d->manifest->vehicle) {
+                    $resolvedVehicle = $d->manifest->vehicle;
+                    break;
+                }
+            }
+        }
+        $vehicleName = $resolvedVehicle->name ?? '-';
+        $plateNumber = $resolvedVehicle->plate_number ?? '-';
 
         $odoStart = (int) ($shift->start_odometer ?? 0);
         $odoEnd = (int) ($shift->end_odometer ?? 0);
