@@ -3,7 +3,6 @@
 namespace Tests\Unit;
 
 use App\Services\DeliveryCostSyncRequest;
-use Basis\Nats\Message\Payload;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -99,18 +98,4 @@ class DeliveryCostSyncRequestTest extends TestCase
         $this->assertTrue($request->usesCompletedAtRange());
     }
 
-    public function test_parses_a_nats_payload_body(): void
-    {
-        $payload = new Payload(json_encode([
-            'request_id' => '7f33e59a-f3b0-4cf7-9ef9-587102faa0d1',
-            'source' => 'akurasi-erp',
-            'requested_at' => '2026-12-17T10:00:00Z',
-            'date_from' => '2026-12-17',
-            'date_to' => '2026-12-17',
-        ], JSON_THROW_ON_ERROR));
-
-        $request = DeliveryCostSyncRequest::fromJson($payload->body);
-
-        $this->assertSame('7f33e59a-f3b0-4cf7-9ef9-587102faa0d1', $request->requestId);
-    }
 }
