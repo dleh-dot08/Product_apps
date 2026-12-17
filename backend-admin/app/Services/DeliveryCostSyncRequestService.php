@@ -75,6 +75,7 @@ class DeliveryCostSyncRequestService
             'event' => 'delivery_order.cost.updated',
             'version' => 1,
             'source' => 'driver-app',
+            'request_id' => $request->requestId,
             'occurred_at' => $updatedAt,
             'data' => [
                 'no_do' => $expedition->do_easy,
@@ -103,6 +104,7 @@ class DeliveryCostSyncRequestService
             'event' => 'delivery_order.cost.updated',
             'version' => 1,
             'source' => 'driver-app',
+            'request_id' => $request->requestId,
             'occurred_at' => $updatedAt,
             'data' => [
                 'no_do' => $delivery->do_easy,
