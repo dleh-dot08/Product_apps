@@ -9,17 +9,28 @@ use Throwable;
 
 class DeliveryCostSyncRequestService
 {
-    public function __construct(private DeliveryOrderOutboxService $outbox) {}
+    public function __construct(
+        private DeliveryOrderOutboxService $outbox,
+        private NatsPublisher $publisher,
+    ) {}
 
-    public function handle(string $payload): int
+    public function handle(string $payload): array
     {
         $request = DeliveryCostSyncRequest::fromJson($payload);
-        $queued = 0;
+        $published = 0;
+        $notFound = [];
 
-        $this->deliveriesFor($request)->each(function (DeliveryAssignment $delivery) use ($request, &$queued) {
+        $deliveries = $this->deliveriesFor($request)->get();
+        if ($request->deliveryOrderNumbers !== []) {
+            $notFound = array_values(array_diff($request->deliveryOrderNumbers, $deliveries->pluck('do_easy')->filter()->all()));
+        }
+
+        $deliveries->each(function (DeliveryAssignment $delivery) use ($request, &$published) {
             try {
-                $this->outbox->enqueueSync($delivery, $request->requestId);
-                $queued++;
+                $event = $this->outbox->enqueueSync($delivery, $request->requestId, false);
+                $this->publisher->publish($event->subject, json_encode($event->payload, JSON_THROW_ON_ERROR));
+                $event->update(['status' => 'published', 'published_at' => now(), 'last_error' => null]);
+                $published++;
             } catch (Throwable $exception) {
                 Log::warning('NATS delivery-cost sync delivery skipped.', [
                     'delivery_order_id' => $delivery->id,
@@ -29,7 +40,7 @@ class DeliveryCostSyncRequestService
             }
         });
 
-        return $queued;
+        return ['published_count' => $published, 'not_found_delivery_order_numbers' => $notFound];
     }
 
     private function deliveriesFor(DeliveryCostSyncRequest $request): Builder
