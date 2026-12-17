@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\DeliveryAssignment;
+use App\Models\Expedition;
 use App\Models\NatsOutboxEvent;
 use App\Services\DeliveryCostSyncRequestService;
 use App\Services\DeliveryOrderOutboxService;
@@ -29,6 +30,15 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
             $table->timestamp('completed_at')->nullable();
             $table->softDeletes();
             $table->timestamps();
+        });
+        Schema::create('expeditions', function (Blueprint $table) {
+            $table->id();
+            $table->string('do_easy')->nullable();
+            $table->string('reference_number')->nullable();
+            $table->decimal('cost_amount', 14, 2)->default(0);
+            $table->string('status')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
         });
     }
 
@@ -73,6 +83,30 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $this->assertSame(1, $queued['published_count']);
         $this->assertSame(['2'], $outbox->deliveryIds);
         Log::shouldHaveReceived('warning')->once();
+    }
+
+    public function test_publishes_an_expedition_when_delivery_assignment_is_not_synced(): void
+    {
+        Schema::getConnection()->table('expeditions')->insert([
+            'do_easy' => 'AI-DO-263404',
+            'reference_number' => 'AI-PP-263175',
+            'cost_amount' => 5219998,
+            'status' => 'delivered',
+            'created_at' => '2026-12-17 10:39:21',
+            'updated_at' => '2026-12-17 10:39:21',
+        ]);
+
+        $publisher = new RecordingPublisher;
+        $result = (new DeliveryCostSyncRequestService(new RecordingOutbox, $publisher))->handle($this->payload([
+            'delivery_order_numbers' => ['AI-DO-263404'],
+        ]));
+
+        $this->assertSame(1, $result['published_count']);
+        $this->assertSame([], $result['not_found_delivery_order_numbers']);
+        $payload = json_decode($publisher->published[0]['payload'], true);
+        $this->assertSame('AI-DO-263404', $payload['data']['no_do']);
+        $this->assertSame('AI-PP-263175', $payload['data']['so_number']);
+        $this->assertEquals(5219998.0, $payload['data']['expedition_cost']);
     }
 
     private function delivery(string $id, string $soNumber, string $doNumber, string $completedAt): void

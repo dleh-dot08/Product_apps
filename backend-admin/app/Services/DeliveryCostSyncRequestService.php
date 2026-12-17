@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\DeliveryAssignment;
+use App\Models\Expedition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 class DeliveryCostSyncRequestService
@@ -22,7 +24,15 @@ class DeliveryCostSyncRequestService
 
         $deliveries = $this->deliveriesFor($request)->get();
         if ($request->deliveryOrderNumbers !== []) {
-            $notFound = array_values(array_diff($request->deliveryOrderNumbers, $deliveries->pluck('do_easy')->filter()->all()));
+            $found = $deliveries->pluck('do_easy')->filter()->all();
+            $expeditions = Expedition::query()->whereIn('do_easy', array_values(array_diff($request->deliveryOrderNumbers, $found)))->get()->keyBy('do_easy');
+
+            foreach ($expeditions as $expedition) {
+                $this->publishExpedition($expedition);
+                $published++;
+            }
+
+            $notFound = array_values(array_diff($request->deliveryOrderNumbers, array_merge($found, $expeditions->keys()->all())));
         }
 
         $deliveries->each(function (DeliveryAssignment $delivery) use ($request, &$published) {
@@ -41,6 +51,32 @@ class DeliveryCostSyncRequestService
         });
 
         return ['published_count' => $published, 'not_found_delivery_order_numbers' => $notFound];
+    }
+
+    private function publishExpedition(Expedition $expedition): void
+    {
+        $updatedAt = $expedition->updated_at->utc()->toIso8601String();
+        $payload = [
+            'event_id' => "delivery-cost:{$expedition->do_easy}:{$updatedAt}",
+            'event' => 'delivery_order.cost.updated',
+            'version' => 1,
+            'source' => 'driver-app',
+            'occurred_at' => $updatedAt,
+            'data' => [
+                'no_do' => $expedition->do_easy,
+                'delivery_order_id' => (string) $expedition->id,
+                'so_number' => $expedition->reference_number,
+                'status' => $expedition->status === 'delivered' ? 'completed' : $expedition->status,
+                'item_value' => 0,
+                'internal_cost' => 0,
+                'expedition_cost' => (float) $expedition->cost_amount,
+                'packaging_cost' => 0,
+                'total_logistics_cost' => (float) $expedition->cost_amount,
+                'currency' => 'IDR',
+            ],
+        ];
+
+        $this->publisher->publish((string) config('services.nats.production_subject'), json_encode($payload, JSON_THROW_ON_ERROR));
     }
 
     private function deliveriesFor(DeliveryCostSyncRequest $request): Builder
