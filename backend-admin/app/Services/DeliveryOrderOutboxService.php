@@ -14,6 +14,16 @@ class DeliveryOrderOutboxService
 
     public function enqueue(DeliveryAssignment $delivery, bool $dispatch = true): NatsOutboxEvent
     {
+        return $this->create($delivery, $dispatch);
+    }
+
+    public function enqueueSync(DeliveryAssignment $delivery, string $requestId): NatsOutboxEvent
+    {
+        return $this->create($delivery, true, $requestId);
+    }
+
+    private function create(DeliveryAssignment $delivery, bool $dispatch, ?string $requestId = null): NatsOutboxEvent
+    {
         $subject = trim((string) config('services.nats.production_subject'));
         if ($subject === '') {
             throw new RuntimeException('NATS_PRODUCTION_SUBJECT belum dikonfigurasi.');
@@ -29,6 +39,9 @@ class DeliveryOrderOutboxService
             'version' => 1,
             'data' => $data,
         ];
+        if ($requestId !== null) {
+            $payload['request_id'] = $requestId;
+        }
 
         $event = NatsOutboxEvent::create([
             'event_id' => $eventId,
