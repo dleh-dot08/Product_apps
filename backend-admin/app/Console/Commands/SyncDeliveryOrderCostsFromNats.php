@@ -28,10 +28,10 @@ class SyncDeliveryOrderCostsFromNats extends Command
 
         try {
             $client = new Client($this->configuration());
-            $client->subscribe($subject, function ($message) use ($sync, $publisher) {
+            $client->subscribe($subject, function ($payload) use ($sync, $publisher) {
                 try {
-                    $result = $sync->handle((string) $message->payload);
-                    $request = json_decode((string) $message->payload, true, 512, JSON_THROW_ON_ERROR);
+                    $result = $sync->handle($payload->body);
+                    $request = json_decode($payload->body, true, 512, JSON_THROW_ON_ERROR);
                     $publisher->publish($this->responseSubject(), json_encode([
                         'request_id' => $request['request_id'],
                         'source' => 'driver-app',
