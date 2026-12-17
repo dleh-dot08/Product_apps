@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\DeliveryCostSyncRequestService;
+use App\Services\NatsPublisher;
 use Basis\Nats\Client;
 use Basis\Nats\Configuration;
 use Illuminate\Console\Command;
@@ -16,7 +17,7 @@ class SyncDeliveryOrderCostsFromNats extends Command
 
     protected $description = 'Consume ERP delivery-cost sync requests from NATS.';
 
-    public function handle(DeliveryCostSyncRequestService $sync): int
+    public function handle(DeliveryCostSyncRequestService $sync, NatsPublisher $publisher): int
     {
         $subject = trim((string) config('services.nats.delivery_cost_sync_request_subject'));
         if ($subject === '') {
@@ -27,10 +28,21 @@ class SyncDeliveryOrderCostsFromNats extends Command
 
         try {
             $client = new Client($this->configuration());
-            $client->subscribe($subject, function ($message) use ($sync) {
+            $client->subscribe($subject, function ($message) use ($sync, $publisher) {
                 try {
-                    $queued = $sync->handle((string) $message->payload);
-                    Log::info('NATS delivery-cost sync request processed.', ['queued' => $queued]);
+                    $result = $sync->handle((string) $message->payload);
+                    $request = json_decode((string) $message->payload, true, 512, JSON_THROW_ON_ERROR);
+                    $publisher->publish($this->responseSubject(), json_encode([
+                        'request_id' => $request['request_id'],
+                        'source' => 'driver-app',
+                        'status' => 'completed',
+                        ...$result,
+                        'finished_at' => now()->toIso8601String(),
+                    ], JSON_THROW_ON_ERROR));
+                    Log::info('NATS delivery-cost sync request processed.', [
+                        'request_id' => $request['request_id'],
+                        ...$result,
+                    ]);
                 } catch (Throwable $exception) {
                     Log::warning('NATS delivery-cost sync request rejected.', [
                         'error' => $exception->getMessage(),
@@ -64,5 +76,15 @@ class SyncDeliveryOrderCostsFromNats extends Command
             port: (int) ($parts['port'] ?? 4222),
             timeout: (float) config('services.nats.connect_timeout', 5),
         );
+    }
+
+    private function responseSubject(): string
+    {
+        $subject = trim((string) config('services.nats.delivery_cost_sync_response_subject'));
+        if ($subject === '') {
+            throw new RuntimeException('NATS_DELIVERY_COST_SYNC_RESPONSE_SUBJECT belum dikonfigurasi.');
+        }
+
+        return $subject;
     }
 }

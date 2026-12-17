@@ -50,6 +50,7 @@ return [
         'url' => env('NATS_URL'),
         'production_subject' => env('NATS_PRODUCTION_SUBJECT'),
         'delivery_cost_sync_request_subject' => env('NATS_DELIVERY_COST_SYNC_REQUEST_SUBJECT'),
+        'delivery_cost_sync_response_subject' => env('NATS_DELIVERY_COST_SYNC_RESPONSE_SUBJECT'),
         'connect_timeout' => (float) env('NATS_CONNECT_TIMEOUT', 5),
         'timeout' => (float) env('NATS_TIMEOUT', 10),
     ],

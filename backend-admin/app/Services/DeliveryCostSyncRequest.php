@@ -39,6 +39,9 @@ readonly class DeliveryCostSyncRequest
         if ($dateFrom->gt($dateTo)) {
             throw new InvalidArgumentException('date_from tidak boleh setelah date_to.');
         }
+        if ($dateFrom->diffInDays($dateTo) > 30) {
+            throw new InvalidArgumentException('Rentang tanggal maksimal 31 hari.');
+        }
 
         return new self(
             $requestId,

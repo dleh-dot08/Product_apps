@@ -17,9 +17,9 @@ class DeliveryOrderOutboxService
         return $this->create($delivery, $dispatch);
     }
 
-    public function enqueueSync(DeliveryAssignment $delivery, string $requestId): NatsOutboxEvent
+    public function enqueueSync(DeliveryAssignment $delivery, string $requestId, bool $dispatch = true): NatsOutboxEvent
     {
-        return $this->create($delivery, true, $requestId);
+        return $this->create($delivery, $dispatch, $requestId);
     }
 
     private function create(DeliveryAssignment $delivery, bool $dispatch, ?string $requestId = null): NatsOutboxEvent
