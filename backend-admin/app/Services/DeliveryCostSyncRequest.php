@@ -10,7 +10,7 @@ readonly class DeliveryCostSyncRequest
     private function __construct(
         public string $requestId,
         public string $source,
-        public CarbonImmutable $requestedAt,
+        public ?CarbonImmutable $requestedAt,
         public CarbonImmutable $dateFrom,
         public CarbonImmutable $dateTo,
         public array $deliveryOrderNumbers,
@@ -46,7 +46,7 @@ readonly class DeliveryCostSyncRequest
         return new self(
             $requestId,
             self::requiredString($data, 'source'),
-            self::timestamp($data, 'requested_at'),
+            array_key_exists('requested_at', $data) ? self::timestamp($data, 'requested_at') : null,
             $dateFrom,
             $dateTo,
             self::stringList($data, 'delivery_order_numbers'),

@@ -25,9 +25,22 @@ class DeliveryCostSyncRequestService
         $notFound = [];
 
         $deliveries = $this->deliveriesFor($request)->get();
-        if ($request->deliveryOrderNumbers !== []) {
+        if ($request->deliveryOrderNumbers !== [] || $request->salesOrderNumbers !== []) {
             $found = $deliveries->pluck('do_easy')->filter()->all();
-            $expeditions = Expedition::query()->whereIn('do_easy', array_values(array_diff($request->deliveryOrderNumbers, $found)))->get()->keyBy('do_easy');
+            $expeditions = Expedition::query()
+                ->where(function (Builder $query) use ($request, $found) {
+                    if ($request->deliveryOrderNumbers !== []) {
+                        $query->whereIn('do_easy', array_values(array_diff($request->deliveryOrderNumbers, $found)));
+                    }
+                    if ($request->salesOrderNumbers !== []) {
+                        $method = $request->deliveryOrderNumbers === [] ? 'whereIn' : 'orWhereIn';
+                        $query->{$method}('reference_number', $request->salesOrderNumbers);
+                    }
+                })
+                ->get()
+                ->filter(fn (Expedition $expedition) => $expedition->do_easy)
+                ->unique('do_easy')
+                ->keyBy('do_easy');
 
             foreach ($expeditions as $expedition) {
                 $this->publishExpedition($expedition, $request);

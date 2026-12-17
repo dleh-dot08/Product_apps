@@ -126,6 +126,33 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $this->assertSame(5244998, $payload['data']['total_logistics_cost']);
     }
 
+    public function test_publishes_each_unique_do_found_by_do_or_so(): void
+    {
+        foreach (['AI-DO-1', 'AI-DO-2'] as $do) {
+            Schema::getConnection()->table('expeditions')->insert([
+                'do_easy' => $do, 'reference_number' => 'SO-1', 'cost_amount' => 100,
+                'status' => 'delivered', 'created_at' => '2026-12-17 10:00:00', 'updated_at' => '2026-12-17 10:00:00',
+            ]);
+        }
+        $publisher = new RecordingPublisher;
+        $report = \Mockery::mock(LogisticsReportService::class);
+        $report->shouldReceive('getLogisticsReport')->twice()->andReturn(['rows' => collect([[
+            'ref_no' => 'SO-1', 'item_value' => 0, 'internal_cost' => 0, 'expedition_cost' => 200,
+            'packaging_cost' => 0, 'total_logistics_cost' => 200, 'status' => 'Terkirim',
+        ]])]);
+
+        $payload = $this->payload([
+            'delivery_order_numbers' => ['AI-DO-1'],
+            'sales_order_numbers' => ['SO-1'],
+        ]);
+        $payload = json_encode(array_diff_key(json_decode($payload, true), ['requested_at' => true]), JSON_THROW_ON_ERROR);
+        $result = (new DeliveryCostSyncRequestService(new RecordingOutbox, $publisher, $report))->handle($payload);
+
+        $this->assertSame(2, $result['published_count']);
+        $this->assertSame([], $result['not_found_delivery_order_numbers']);
+        $this->assertCount(2, $publisher->published);
+    }
+
     private function delivery(string $id, string $soNumber, string $doNumber, string $completedAt): void
     {
         $salesOrderId = "sales-{$id}";
