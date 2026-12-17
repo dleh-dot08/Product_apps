@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\DeliveryAssignment;
 use App\Models\Expedition;
+use App\Services\LogisticsReportService;
 use App\Models\NatsOutboxEvent;
 use App\Services\DeliveryCostSyncRequestService;
 use App\Services\DeliveryOrderOutboxService;
@@ -97,7 +98,19 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         ]);
 
         $publisher = new RecordingPublisher;
-        $result = (new DeliveryCostSyncRequestService(new RecordingOutbox, $publisher))->handle($this->payload([
+        $report = \Mockery::mock(LogisticsReportService::class);
+        $report->shouldReceive('getLogisticsReport')->once()->andReturn([
+            'rows' => collect([[
+                'ref_no' => 'AI-PP-263175',
+                'item_value' => 7500000,
+                'internal_cost' => 10000,
+                'expedition_cost' => 5219998,
+                'packaging_cost' => 15000,
+                'total_logistics_cost' => 5244998,
+                'status' => 'Terkirim',
+            ]]),
+        ]);
+        $result = (new DeliveryCostSyncRequestService(new RecordingOutbox, $publisher, $report))->handle($this->payload([
             'delivery_order_numbers' => ['AI-DO-263404'],
         ]));
 
@@ -106,7 +119,11 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $payload = json_decode($publisher->published[0]['payload'], true);
         $this->assertSame('AI-DO-263404', $payload['data']['no_do']);
         $this->assertSame('AI-PP-263175', $payload['data']['so_number']);
+        $this->assertSame(7500000, $payload['data']['item_value']);
+        $this->assertSame(10000, $payload['data']['internal_cost']);
         $this->assertEquals(5219998.0, $payload['data']['expedition_cost']);
+        $this->assertSame(15000, $payload['data']['packaging_cost']);
+        $this->assertSame(5244998, $payload['data']['total_logistics_cost']);
     }
 
     private function delivery(string $id, string $soNumber, string $doNumber, string $completedAt): void

@@ -7,6 +7,7 @@ use App\Models\Expedition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Carbon\Carbon;
 use Throwable;
 
 class DeliveryCostSyncRequestService
@@ -14,6 +15,7 @@ class DeliveryCostSyncRequestService
     public function __construct(
         private DeliveryOrderOutboxService $outbox,
         private NatsPublisher $publisher,
+        private ?LogisticsReportService $logisticsReport = null,
     ) {}
 
     public function handle(string $payload): array
@@ -28,7 +30,7 @@ class DeliveryCostSyncRequestService
             $expeditions = Expedition::query()->whereIn('do_easy', array_values(array_diff($request->deliveryOrderNumbers, $found)))->get()->keyBy('do_easy');
 
             foreach ($expeditions as $expedition) {
-                $this->publishExpedition($expedition);
+                $this->publishExpedition($expedition, $request);
                 $published++;
             }
 
@@ -53,8 +55,9 @@ class DeliveryCostSyncRequestService
         return ['published_count' => $published, 'not_found_delivery_order_numbers' => $notFound];
     }
 
-    private function publishExpedition(Expedition $expedition): void
+    private function publishExpedition(Expedition $expedition, DeliveryCostSyncRequest $request): void
     {
+        $row = $this->reportRow($expedition->reference_number, $request);
         $updatedAt = $expedition->updated_at->utc()->toIso8601String();
         $payload = [
             'event_id' => "delivery-cost:{$expedition->do_easy}:{$updatedAt}",
@@ -66,17 +69,31 @@ class DeliveryCostSyncRequestService
                 'no_do' => $expedition->do_easy,
                 'delivery_order_id' => (string) $expedition->id,
                 'so_number' => $expedition->reference_number,
-                'status' => $expedition->status === 'delivered' ? 'completed' : $expedition->status,
-                'item_value' => 0,
-                'internal_cost' => 0,
-                'expedition_cost' => (float) $expedition->cost_amount,
-                'packaging_cost' => 0,
-                'total_logistics_cost' => (float) $expedition->cost_amount,
+                'status' => ($row['status'] ?? '') === 'Terkirim' ? 'completed' : ($row['status'] ?? $expedition->status),
+                'item_value' => (float) ($row['item_value'] ?? 0),
+                'internal_cost' => (float) ($row['internal_cost'] ?? 0),
+                'expedition_cost' => (float) ($row['expedition_cost'] ?? $expedition->cost_amount),
+                'packaging_cost' => (float) ($row['packaging_cost'] ?? 0),
+                'total_logistics_cost' => (float) ($row['total_logistics_cost'] ?? $expedition->cost_amount),
                 'currency' => 'IDR',
             ],
         ];
 
         $this->publisher->publish((string) config('services.nats.production_subject'), json_encode($payload, JSON_THROW_ON_ERROR));
+    }
+
+    private function reportRow(?string $referenceNumber, DeliveryCostSyncRequest $request): array
+    {
+        if (! $referenceNumber) {
+            return [];
+        }
+
+        $report = ($this->logisticsReport ?? app(LogisticsReportService::class))->getLogisticsReport([
+            'start_date' => Carbon::instance($request->dateFrom),
+            'end_date' => Carbon::instance($request->dateTo),
+        ]);
+
+        return collect($report['rows'] ?? [])->firstWhere('ref_no', $referenceNumber) ?? [];
     }
 
     private function deliveriesFor(DeliveryCostSyncRequest $request): Builder
