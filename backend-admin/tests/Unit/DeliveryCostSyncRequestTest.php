@@ -98,4 +98,18 @@ class DeliveryCostSyncRequestTest extends TestCase
         $this->assertTrue($request->usesCompletedAtRange());
     }
 
+    public function test_accepts_erp_payload_without_requested_at(): void
+    {
+        $request = DeliveryCostSyncRequest::fromJson(json_encode([
+            'request_id' => '7f33e59a-f3b0-4cf7-9ef9-587102faa0d1',
+            'source' => 'akurasi-erp-manual-test',
+            'date_from' => '2026-12-01',
+            'date_to' => '2026-12-17',
+            'delivery_order_numbers' => ['AI-DO-263404'],
+            'sales_order_numbers' => ['AI-PP-263175'],
+        ], JSON_THROW_ON_ERROR));
+
+        $this->assertNull($request->requestedAt);
+    }
+
 }
