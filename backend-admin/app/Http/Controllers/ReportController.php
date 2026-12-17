@@ -79,6 +79,25 @@ class ReportController extends Controller
     }
 
     /**
+     * Resolve vehicle for a shift, prioritizing the vehicle assigned in task_manifests.
+     */
+    private function resolveShiftVehicle($shift)
+    {
+        foreach ($shift->pickupTasks as $task) {
+            if ($task->manifest && $task->manifest->vehicle) {
+                return $task->manifest->vehicle;
+            }
+        }
+        foreach ($shift->deliveryAssignments as $task) {
+            if ($task->manifest && $task->manifest->vehicle) {
+                return $task->manifest->vehicle;
+            }
+        }
+
+        return $shift->vehicle;
+    }
+
+    /**
      * Laporan Utama: Laporan Driver & Utilisasi Kendaraan
      */
     public function driverReport(Request $request)
@@ -110,8 +129,10 @@ class ReportController extends Controller
             'attachments',
             'expenses',
             'pickupTasks.attachments',
+            'pickupTasks.manifest.vehicle:id,name,plate_number',
             'deliveryAssignments.salesOrder:id,so_number',
-            'deliveryAssignments.attachments'
+            'deliveryAssignments.attachments',
+            'deliveryAssignments.manifest.vehicle:id,name,plate_number'
         ])
             ->whereBetween('work_date', [$startDate->toDateString(), $endDate->toDateString()]);
 
@@ -410,11 +431,13 @@ class ReportController extends Controller
                 }
             }
 
+            $resolvedVehicle = $this->resolveShiftVehicle($shift);
+
             $tableData[] = [
                 'id' => $shift->id,
                 'driver_name' => $driverName,
-                'vehicle_name' => $shift->vehicle->name ?? '-',
-                'vehicle_plate' => $shift->vehicle->plate_number ?? '-',
+                'vehicle_name' => $resolvedVehicle->name ?? '-',
+                'vehicle_plate' => $resolvedVehicle->plate_number ?? '-',
                 'odo_start' => $odoStart,
                 'odo_end' => $odoEnd,
                 'total_odo' => $tripKm,
