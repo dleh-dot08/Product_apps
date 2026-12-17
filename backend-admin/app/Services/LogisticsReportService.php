@@ -82,6 +82,24 @@ class LogisticsReportService
         );
     }
 
+    /**
+     * Collect unique non-empty DO numbers (supports comma-separated values).
+     */
+    private function appendDoNumber(array &$doList, ?string $rawDo): void
+    {
+        if ($rawDo === null) {
+            return;
+        }
+
+        $parts = preg_split('/\s*,\s*/', trim($rawDo));
+        foreach ($parts as $part) {
+            $clean = trim($part);
+            if ($clean !== '' && $clean !== '-' && !in_array($clean, $doList, true)) {
+                $doList[] = $clean;
+            }
+        }
+    }
+
     public function parseDateRange($request): array
     {
         $startDate = $request->filled('start_date') 
@@ -170,7 +188,8 @@ class LogisticsReportService
                 $soPoData[$ref] = [
                     'ref_no' => $ref,
                     'customer' => $exp->customer_vendor_name ?: '-',
-                    'do_easy' => $exp->do_easy ?: '-',
+                    'do_easy' => '-',
+                    'do_list' => [],
                     'item_value' => 0,
                     'internal_cost' => 0,
                     'expedition_cost' => 0,
@@ -185,6 +204,8 @@ class LogisticsReportService
                     ]
                 ];
             }
+
+            $this->appendDoNumber($soPoData[$ref]['do_list'], $exp->do_easy ?? null);
 
             // Hitung nilai barang dari item ekspedisi (qty x unit_price)
             $itemTotal = 0;
@@ -209,6 +230,7 @@ class LogisticsReportService
                         'ref_no' => $ref,
                         'customer' => $item->customer ?: ($job->customer_name ?: '-'),
                         'do_easy' => '-',
+                        'do_list' => [],
                         'item_value' => 0,
                         'internal_cost' => 0,
                         'expedition_cost' => 0,
@@ -265,7 +287,8 @@ class LogisticsReportService
                     $soPoData[$ref] = [
                         'ref_no' => $ref,
                         'customer' => $cust,
-                        'do_easy' => $task->do_easy ?: '-',
+                        'do_easy' => '-',
+                        'do_list' => [],
                         'item_value' => 0,
                         'internal_cost' => 0,
                         'expedition_cost' => 0,
@@ -281,9 +304,7 @@ class LogisticsReportService
                     ];
                 }
 
-                if (($soPoData[$ref]['do_easy'] ?? '-') === '-' && !empty($task->do_easy)) {
-                    $soPoData[$ref]['do_easy'] = $task->do_easy;
-                }
+                $this->appendDoNumber($soPoData[$ref]['do_list'], $task->do_easy ?? null);
 
                 // Ambil nilai barang dari task items jika ada
                 if ($isDelivery && $task->salesOrder && $task->salesOrder->total_amount > 0) {
@@ -311,6 +332,7 @@ class LogisticsReportService
                     'ref_no' => $ref,
                     'customer' => '-',
                     'do_easy' => '-',
+                    'do_list' => [],
                     'item_value' => 0,
                     'internal_cost' => (float)$cost,
                     'expedition_cost' => 0,
@@ -425,6 +447,10 @@ class LogisticsReportService
 
         // 3. Filter collection
         $rows = collect(array_values($soPoData))->map(function($row) {
+            $doList = $row['do_list'] ?? [];
+            $row['do_easy'] = !empty($doList) ? implode(', ', $doList) : ($row['do_easy'] ?: '-');
+            unset($row['do_list']);
+
             $totalCost = $row['internal_cost'] + $row['expedition_cost'] + $row['packaging_cost'];
             $pct = $row['item_value'] > 0 ? ($totalCost / $row['item_value']) * 100 : 0;
             $row['total_logistics_cost'] = $totalCost;
