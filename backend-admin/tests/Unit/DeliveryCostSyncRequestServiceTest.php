@@ -120,6 +120,7 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $this->assertEquals(5219998.0, $payload['data']['expedition_cost']);
         $this->assertSame(15000, $payload['data']['packaging_cost']);
         $this->assertSame(5244998, $payload['data']['total_logistics_cost']);
+        $this->assertSame('7f33e59a-f3b0-4cf7-9ef9-587102faa0d1', $payload['request_id']);
     }
 
     public function test_publishes_each_unique_do_found_by_do_or_so(): void
@@ -169,6 +170,7 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $this->assertSame(30, $payload['data']['expedition_cost']);
         $this->assertSame(40, $payload['data']['packaging_cost']);
         $this->assertSame(90, $payload['data']['total_logistics_cost']);
+        $this->assertSame('7f33e59a-f3b0-4cf7-9ef9-587102faa0d1', $payload['request_id']);
     }
 
     private function delivery(string $id, string $soNumber, string $doNumber, string $completedAt): void
