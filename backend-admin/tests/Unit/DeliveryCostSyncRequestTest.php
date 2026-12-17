@@ -97,4 +97,5 @@ class DeliveryCostSyncRequestTest extends TestCase
 
         $this->assertTrue($request->usesCompletedAtRange());
     }
+
 }
