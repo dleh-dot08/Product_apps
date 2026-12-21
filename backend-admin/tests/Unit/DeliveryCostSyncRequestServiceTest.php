@@ -46,6 +46,13 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
             $table->id();
             $table->string('do_easy')->nullable();
             $table->string('reference_number')->nullable();
+            $table->string('expedition_number')->nullable();
+            $table->string('tracking_number')->nullable();
+            $table->string('vendor_name')->nullable();
+            $table->string('service_type')->nullable();
+            $table->date('shipping_date')->nullable();
+            $table->date('estimated_arrival_date')->nullable();
+            $table->timestamp('actual_arrival_date')->nullable();
             $table->decimal('cost_amount', 14, 2)->default(0);
             $table->string('status')->nullable();
             $table->timestamps();
@@ -97,6 +104,10 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         Schema::getConnection()->table('expeditions')->insert([
             'do_easy' => 'AI-DO-263404',
             'reference_number' => 'AI-PP-263175',
+            'expedition_number' => 'EXP-20261217-010',
+            'tracking_number' => '274890',
+            'vendor_name' => 'EXPRESS JAYA GROUP',
+            'service_type' => 'Cargo Laut',
             'cost_amount' => 5219998,
             'status' => 'delivered',
             'created_at' => '2026-12-17 10:39:21',
@@ -131,6 +142,9 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $this->assertSame(15000, $payload['data']['packaging_cost']);
         $this->assertSame(5244998, $payload['data']['total_logistics_cost']);
         $this->assertSame('7f33e59a-f3b0-4cf7-9ef9-587102faa0d1', $payload['request_id']);
+        $this->assertSame('expedition', $payload['data']['delivery_method']);
+        $this->assertSame('EXP-20261217-010', $payload['data']['expeditions'][0]['expedition_number']);
+        $this->assertSame('274890', $payload['data']['expeditions'][0]['tracking_number']);
     }
 
     public function test_publishes_each_unique_do_found_by_do_or_so(): void
@@ -184,6 +198,8 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $this->assertSame('Agus', $payload['data']['driver']);
         $this->assertSame('B 1234 ABC', $payload['data']['vehicle_plate']);
         $this->assertSame('Mitsubishi Fuso', $payload['data']['vehicle_name']);
+        $this->assertSame('internal', $payload['data']['delivery_method']);
+        $this->assertSame([], $payload['data']['expeditions']);
     }
 
     private function delivery(string $id, string $soNumber, string $doNumber, string $completedAt): void
