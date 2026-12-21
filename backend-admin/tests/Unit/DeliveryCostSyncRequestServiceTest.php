@@ -10,7 +10,6 @@ use App\Services\DeliveryCostSyncRequestService;
 use App\Services\DeliveryOrderOutboxService;
 use App\Services\NatsPublisher;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -27,10 +26,21 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         Schema::create('delivery_assignments', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->string('sales_order_id');
+            $table->string('driver_id')->nullable();
+            $table->string('vehicle_id')->nullable();
             $table->string('do_easy')->nullable();
             $table->timestamp('completed_at')->nullable();
             $table->softDeletes();
             $table->timestamps();
+        });
+        Schema::create('users', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('full_name');
+        });
+        Schema::create('vehicles', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('plate_number');
+            $table->string('name');
         });
         Schema::create('expeditions', function (Blueprint $table) {
             $table->id();
@@ -171,11 +181,16 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         $this->assertSame(40, $payload['data']['packaging_cost']);
         $this->assertSame(90, $payload['data']['total_logistics_cost']);
         $this->assertSame('7f33e59a-f3b0-4cf7-9ef9-587102faa0d1', $payload['request_id']);
+        $this->assertSame('Agus', $payload['data']['driver']);
+        $this->assertSame('B 1234 ABC', $payload['data']['vehicle_plate']);
+        $this->assertSame('Mitsubishi Fuso', $payload['data']['vehicle_name']);
     }
 
     private function delivery(string $id, string $soNumber, string $doNumber, string $completedAt): void
     {
         $salesOrderId = "sales-{$id}";
+        $driverId = "driver-{$id}";
+        $vehicleId = "vehicle-{$id}";
         Schema::getConnection()->table('sales_orders')->insert([
             'id' => $salesOrderId,
             'so_number' => $soNumber,
@@ -183,10 +198,18 @@ class DeliveryCostSyncRequestServiceTest extends TestCase
         Schema::getConnection()->table('delivery_assignments')->insert([
             'id' => $id,
             'sales_order_id' => $salesOrderId,
+            'driver_id' => $driverId,
+            'vehicle_id' => $vehicleId,
             'do_easy' => $doNumber,
             'completed_at' => $completedAt,
             'created_at' => $completedAt,
             'updated_at' => $completedAt,
+        ]);
+        Schema::getConnection()->table('users')->insert(['id' => $driverId, 'full_name' => $id === '1' ? 'Agus' : 'Budi']);
+        Schema::getConnection()->table('vehicles')->insert([
+            'id' => $vehicleId,
+            'plate_number' => $id === '1' ? 'B 1234 ABC' : 'B 5678 DEF',
+            'name' => $id === '1' ? 'Mitsubishi Fuso' : 'Isuzu Elf',
         ]);
     }
 
