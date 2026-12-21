@@ -88,6 +88,9 @@ class DeliveryCostSyncRequestService
                 'packaging_cost' => (float) ($row['packaging_cost'] ?? 0),
                 'total_logistics_cost' => (float) ($row['total_logistics_cost'] ?? $expedition->cost_amount),
                 'currency' => 'IDR',
+                'driver' => null,
+                'vehicle_plate' => null,
+                'vehicle_name' => null,
             ],
         ];
 
@@ -96,7 +99,7 @@ class DeliveryCostSyncRequestService
 
     private function publishDelivery(DeliveryAssignment $delivery, DeliveryCostSyncRequest $request): void
     {
-        $delivery->loadMissing('salesOrder');
+        $delivery->loadMissing(['salesOrder', 'driver', 'vehicle']);
         $row = $this->reportRow($delivery->salesOrder?->so_number, $request);
         $updatedAt = $delivery->updated_at->utc()->toIso8601String();
         $payload = [
@@ -117,6 +120,9 @@ class DeliveryCostSyncRequestService
                 'packaging_cost' => (float) ($row['packaging_cost'] ?? 0),
                 'total_logistics_cost' => (float) ($row['total_logistics_cost'] ?? 0),
                 'currency' => 'IDR',
+                'driver' => $delivery->driver?->full_name,
+                'vehicle_plate' => $delivery->vehicle?->plate_number,
+                'vehicle_name' => $delivery->vehicle?->name,
             ],
         ];
 
