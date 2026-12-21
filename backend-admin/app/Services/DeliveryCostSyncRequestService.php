@@ -91,6 +91,8 @@ class DeliveryCostSyncRequestService
                 'driver' => null,
                 'vehicle_plate' => null,
                 'vehicle_name' => null,
+                'delivery_method' => 'expedition',
+                'expeditions' => $this->expeditions([$expedition]),
             ],
         ];
 
@@ -101,6 +103,10 @@ class DeliveryCostSyncRequestService
     {
         $delivery->loadMissing(['salesOrder', 'driver', 'vehicle']);
         $row = $this->reportRow($delivery->salesOrder?->so_number, $request);
+        $expeditions = Expedition::query()
+            ->where('do_easy', $delivery->do_easy)
+            ->orWhere('reference_number', $delivery->salesOrder?->so_number)
+            ->get();
         $updatedAt = $delivery->updated_at->utc()->toIso8601String();
         $payload = [
             'event_id' => "delivery-cost:{$delivery->do_easy}:{$updatedAt}",
@@ -123,6 +129,8 @@ class DeliveryCostSyncRequestService
                 'driver' => $delivery->driver?->full_name,
                 'vehicle_plate' => $delivery->vehicle?->plate_number,
                 'vehicle_name' => $delivery->vehicle?->name,
+                'delivery_method' => $expeditions->isEmpty() ? 'internal' : 'expedition',
+                'expeditions' => $this->expeditions($expeditions),
             ],
         ];
 
@@ -141,6 +149,23 @@ class DeliveryCostSyncRequestService
         ]);
 
         return collect($report['rows'] ?? [])->firstWhere('ref_no', $referenceNumber) ?? [];
+    }
+
+    private function expeditions(iterable $expeditions): array
+    {
+        return collect($expeditions)->map(fn (Expedition $expedition) => [
+            'expedition_id' => $expedition->id,
+            'expedition_number' => $expedition->expedition_number,
+            'tracking_number' => $expedition->tracking_number,
+            'vendor_name' => $expedition->vendor_name,
+            'service_type' => $expedition->service_type,
+            'status' => $expedition->status,
+            'cost_amount' => (float) $expedition->cost_amount,
+            'cost_status' => $expedition->cost_status,
+            'shipping_date' => $expedition->shipping_date?->toDateString(),
+            'estimated_arrival_date' => $expedition->estimated_arrival_date?->toDateString(),
+            'actual_arrival_date' => $expedition->actual_arrival_date?->toIso8601String(),
+        ])->values()->all();
     }
 
     private function deliveriesFor(DeliveryCostSyncRequest $request): Builder
