@@ -22,7 +22,44 @@ class LogisticsSummarySheet implements FromCollection, WithTitle, WithHeadings, 
 
     public function collection()
     {
-        return $this->rows;
+        // Satu baris untuk setiap No DO. Biaya internal dan packaging saat ini
+        // tersimpan pada level SO/PO, jadi dibagi rata ke DO terkait agar total
+        // SO/PO tetap sama dan tidak terduplikasi.
+        return $this->rows->flatMap(function ($row) {
+            $doNumbers = array_values(array_filter(array_map(
+                'trim',
+                explode(',', (string) ($row['do_easy'] ?? '-'))
+            ), fn ($do) => $do !== '' && $do !== '-'));
+
+            if (empty($doNumbers)) {
+                $doNumbers = ['-'];
+            }
+
+            $count = count($doNumbers);
+            $internalPerDo = (float) ($row['internal_cost'] ?? 0) / $count;
+            $packagingPerDo = (float) ($row['packaging_cost'] ?? 0) / $count;
+            $expeditionByDo = [];
+            foreach (($row['details']['expeditions'] ?? []) as $expedition) {
+                $do = trim((string) ($expedition->do_easy ?? ''));
+                if ($do !== '' && $do !== '-') {
+                    $expeditionByDo[$do] = ($expeditionByDo[$do] ?? 0) + (float) ($expedition->cost_amount ?? 0);
+                }
+            }
+
+            return array_map(function ($do) use ($row, $internalPerDo, $packagingPerDo, $expeditionByDo, $count) {
+                $expeditionCost = !empty($expeditionByDo)
+                    ? (float) ($expeditionByDo[$do] ?? 0)
+                    : (float) ($row['expedition_cost'] ?? 0) / $count;
+
+                return array_merge($row, [
+                    'do_easy' => $do,
+                    'internal_cost' => $internalPerDo,
+                    'expedition_cost' => $expeditionCost,
+                    'packaging_cost' => $packagingPerDo,
+                    'total_logistics_cost' => $internalPerDo + $expeditionCost + $packagingPerDo,
+                ]);
+            }, $doNumbers);
+        })->values();
     }
 
     public function title(): string

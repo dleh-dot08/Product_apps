@@ -28,7 +28,7 @@ class DeliveryCostSyncRequestTest extends TestCase
         ], JSON_THROW_ON_ERROR));
     }
 
-    public function test_rejects_a_date_range_longer_than_31_days(): void
+    public function test_rejects_a_date_range_longer_than_32_days(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
@@ -37,8 +37,20 @@ class DeliveryCostSyncRequestTest extends TestCase
             'source' => 'akurasi-erp',
             'requested_at' => '2026-12-17T10:00:00Z',
             'date_from' => '2026-11-01',
-            'date_to' => '2026-12-17',
+            'date_to' => '2026-12-03',
         ], JSON_THROW_ON_ERROR));
+    }
+
+    public function test_accepts_a_32_day_date_range(): void
+    {
+        $request = DeliveryCostSyncRequest::fromJson(json_encode([
+            'request_id' => '7f33e59a-f3b0-4cf7-9ef9-587102faa0d1',
+            'source' => 'akurasi-erp',
+            'date_from' => '2026-11-01',
+            'date_to' => '2026-12-02',
+        ], JSON_THROW_ON_ERROR));
+
+        $this->assertSame('2026-12-02', $request->dateTo->toDateString());
     }
 
     public function test_rejects_non_iso_requested_at(): void
